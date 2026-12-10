@@ -1,6 +1,6 @@
 # HANDOFF.md
 
-_Last updated: Stages 0–6 complete (one Stage 5 check needs you, see Next step), verified on the deployed URL **https://sbl-content.vercel.app** (10 Dec 2026)._
+_Last updated: Stages 0–7 complete (one Stage 5 check needs you, see Next step), verified on the deployed URL **https://sbl-content.vercel.app** (10 Dec 2026)._
 
 ## Status
 - **Stage 0 complete (live):**
@@ -74,6 +74,10 @@ _Last updated: Stages 0–6 complete (one Stage 5 check needs you, see Next step
   - **Print / save as PDF:** Chrome's print of the live page gave 8 pages at 960 × 540 pt (13.33 × 7.5 in), one slide per page, with the app's sidebar and top bar hidden.
   - **Download .pptx** (`/api/report/pptx`): native PowerPoint text and tables mirroring the deck. The live file is a valid 8-slide .pptx, and macOS Quick Look opens it.
   - **Email stakeholders** (`/api/report/email`): an HTML + plain-text summary following the same section toggles, with a "Open the full deck" link. It goes to `STAKEHOLDER_EMAIL_TO` only (fixed on the server; no recipient input). From the live site, Gmail accepted "SBL.so distribution report · 12 Sept 2026 – 10 Dec 2026". Each send is saved in `reports(config)`. The "Stakeholder email" tab previews the exact email.
+- **Stage 7 complete (stretch, live preview + local render):**
+  - **Composition `ShortVideo`** (`remotion/`): 1080×1920, 30fps, length = the sum of the storyboard's scene seconds. Dark cover palette with the short-video rose, Schibsted Grotesk, Story-style progress bars, the on-screen text animating in word by word (numbers in rose, "Rule 1"-style prefixes as an eyebrow), and captions timed to each scene's voiceover.
+  - **In-app Player:** the Short video card on Content now plays the storyboard in the phone frame. Checked on the live site: it plays (0:06 / 0:30 was on scene 2).
+  - **Local MP4:** `npm run video` rendered the test campaign's storyboard to `out/short-fef96c0d.mp4`: H.264, 1080×1920, 30fps, 900 frames, exactly 30.0s, 1.8 MB.
 
 ## Not done / known issues
 - **Buffer free plan: no LinkedIn first comment.** Buffer rejects it ("LinkedIn first comment requires a paid plan"). The app retries once with the link at the end of the post and says so in the calendar panel. **Deviation** from the ACCEPTANCE wording "with a first comment".
@@ -88,9 +92,13 @@ _Last updated: Stages 0–6 complete (one Stage 5 check needs you, see Next step
 - **SEO length:** the asset often lands just under 700 words. The check shows it; fix it with Edit or Regenerate.
 - No mobile nav below the `lg` breakpoint (1024px).
 - **Test stakeholder email:** one report email was sent to `STAKEHOLDER_EMAIL_TO` while verifying Stage 6.
-- **Video (Stage 7, stretch)** not started.
+- **Video has no voiceover audio.** There's no free text-to-speech in the stack, so the voiceover text runs as on-screen captions. The storyboard's "visual" notes (for example "founder on camera") are shooting directions, not rendered footage.
+- **The MP4 isn't uploaded anywhere.** It's rendered on the laptop into `out/` (gitignored). Upload it to YouTube Shorts or Instagram Reels by hand. Buffer still gets the cover image as an Instagram Story (Buffer needs a hosted video URL for a Reel).
+- **The first render downloads Remotion's headless Chrome** (about 140 MB, once per laptop) and takes a few minutes; later renders take about 30s.
 
 ## Assumptions made
+- **Video design:** text-on-brand motion graphics rather than stock footage; nothing in the video is added beyond the asset's own storyboard text. The video previews any short-video asset, approved or not; the asset's checks (for example "Unverified claim") still apply on its card.
+- **`npm run video`** renders the newest short-video asset with a storyboard, or `npm run video -- <asset id>` for a specific one (the card shows the exact command). It writes `out/props.json` and runs the pack's command, `npx remotion render remotion/index.ts ShortVideo out/short-<id>.mp4 --props=./out/props.json`.
 - **Reports use no AI.** "What we learned" lines are computed in code from the same numbers (best and worst lead rate, cheapest and dearest cost per SQL, best ICP segment) plus the rules that fired. "Next steps" shows the stored Next move for that view, or "Not enough data yet".
 - **Report period:** from/to are IST calendar days; the default is the last 90 days. Cost-benefit compares the monthly benchmark cost with the period's leads and SQLs scaled to 30 days (× 30 ÷ days).
 - **Sample history** (the 540 history rows) is included only when no single campaign is picked, because it isn't tied to a campaign.
@@ -135,6 +143,7 @@ _Last updated: Stages 0–6 complete (one Stage 5 check needs you, see Next step
 - **Sent emails** sit on the calendar on the day they were sent.
 
 ## Next step
+All stages (0–7) are built. What's left is up to you:
 1. **Install the Gmail reply script** (5 minutes, in the Gmail account the app sends from):
    1. Open https://script.google.com and choose **New project**. Delete the sample code, then paste in all of `scripts/apps-script.gs`.
    2. Click the **gear icon (Project Settings)**, scroll to **Script properties**, then **Add script property** twice:
@@ -143,8 +152,9 @@ _Last updated: Stages 0–6 complete (one Stage 5 check needs you, see Next step
    3. Back in the editor, pick `syncReplies` in the function menu, click **Run**, and approve the Gmail permission prompt. Google warns the app is unverified: click **Advanced**, then **Go to project**.
    4. Click the **clock icon (Triggers)**, then **Add trigger**: function `syncReplies`, **Time-driven**, **Minutes timer**, **Every 15 minutes**. Save.
 2. **Test it:** from a different email account, reply to the "Programming LinkedIn Messages" newsletter in your inbox, and keep the "Ref: SBL-…" line in the quoted text. Run `syncReplies` again. The reply appears on `/leads` under Email reply, with a HubSpot deal.
-3. **Optional Stage 7 (stretch: rendered short video).** Only if there's time before the demo. Paste into Claude Code:
-   > Read CLAUDE.md, PROMPT.md and HANDOFF.md. Stages 0–6 are done on https://sbl-content.vercel.app. Start Stage 7 (stretch: Remotion short video from the storyboard) and verify it on the live URL.
+3. **Render the demo video before 6pm:** in the project folder, run `npm run video` and open the MP4 it names in `out/`.
+4. **Rehearse the demo** (ACCEPTANCE.md "Demo script"). To ask for a full check, paste into Claude Code:
+   > Read CLAUDE.md, ACCEPTANCE.md and HANDOFF.md. Stages 0–7 are done on https://sbl-content.vercel.app. Walk the demo script on the live URL and fix anything that breaks.
 
 ## Setup on a new laptop
 ```
@@ -159,7 +169,7 @@ npm run dev                   # http://localhost:3000
 - **Deployed URL:** https://sbl-content.vercel.app (Vercel project `sbl-content`; every push to `main` deploys).
 - **Vercel env vars:** Project → Settings → Environment Variables. Paste the whole `.env.local` into the Key box; it splits into rows by itself.
 
-## Files changed (Stages 1–6)
+## Files changed (Stages 1–7)
 - **Stage 1:** `app/api/{ideas,analyse,plan,campaigns/[id]}`, `app/campaigns/**`, `components/{create,plan}`, `lib/{personas,http,extract,trends,scoring,verbatim,queries,ui-options,api-client}.ts`.
 - **Stage 2:**
   - Routes: `app/api/{generate,assets/[id],assets/approve-all,og/[template],media/image,media/p/[file]}`, `app/campaigns/[id]/content/page.tsx`.
@@ -169,6 +179,7 @@ npm run dev                   # http://localhost:3000
 - **Stage 4:** `middleware.ts`, `app/l/[campaignId]/page.tsx`, `app/api/{leads,hubspot/sync,seed-sample}`, `app/leads/page.tsx`, `components/leads/{LeadForm,LeadsBoard,SampleDataControl}.tsx`, `lib/{hubspot,leads}.ts`, `lib/sample/seed.ts`. Also `components/shell/AppShell.tsx` (public pages skip the shell) and `app/campaigns/[id]/plan/page.tsx` (Live filter).
 - **Stage 5:** `lib/{metrics,recommend,sync}.ts`, `lib/buffer.ts` (`postStats`), `lib/leads.ts` (`createLiveLead`), `app/api/{sync,ingest/email,recommend}`, `app/actions/sync.ts`, `app/dashboard/page.tsx`, `app/campaigns/[id]/results/page.tsx`, `components/measure/{NextMove,ChannelBars,CostBenefit,AutoRefresh}.tsx`. Also `AppShell` (auto refresh), `api/hubspot/sync` (now runs the full sync) and `api/schedule` (unschedule clears stats).
 - **Stage 6:** `app/reports/page.tsx`, `app/api/report/{email,pptx}/route.ts`, `components/report/{Builder,Deck,Slides}.tsx`, `lib/report/{config,data,slides,pptx,email}.ts`, `lib/mail.ts` (shared Gmail sender; `api/email/send` now uses it), `lib/metrics.ts` (date range + campaign filter). Also `components/shell/{Sidebar,TopBar}.tsx` (hidden when printing) and `package.json` (pptxgenjs).
+- **Stage 7:** `remotion/{ShortVideo.tsx,Root.tsx,index.ts}`, `components/content/VideoPlayer.tsx`, `components/content/previews.tsx` (Player in the Short video card), `scripts/render-video.mjs`, `package.json` (`remotion`, `@remotion/player`, `@remotion/google-fonts`, `@remotion/cli`; `npm run video`).
 - **Also edited:** `lib/db.ts` (retry), `tsconfig.json` (excludes `scripts`), `.env.example` (Gemini model).
 
 ## Demo notes
@@ -198,3 +209,6 @@ npm run dev                   # http://localhost:3000
   2. Untick Cost-benefit: that slide disappears. Switch to Marketing team: the KPIs change and the Top links slide appears.
   3. Print / save as PDF (choose "Save as PDF"; margins are already none) and Download .pptx; open both.
   4. Open the "Stakeholder email" tab to preview, then Email stakeholders and show it in the stakeholder inbox.
+- **Video demo:**
+  1. On Content, scroll to the Short video card and press play on the phone preview: the storyboard plays with captions.
+  2. Then play the rendered MP4 from `out/` (render it before the demo with `npm run video`) to show the 1080×1920 file is real.
