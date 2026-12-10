@@ -1,0 +1,185 @@
+@import "tailwindcss";
+
+/* Class-based dark mode, driven by next-themes. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  One meaning per visual channel (DESIGN_SPEC §3):
+  hue = channel only · fill style = tier · hatch = sample · icon = status · red/green = alerts only.
+  UI chrome is ink and neutrals so channel hues never compete with it.
+*/
+:root {
+  --bg: #f5f4f1;
+  --surface: #ffffff;
+  --surface-2: #faf9f7;
+  --sunken: #efede9;
+  --line: #e4e2dd;
+  --line-strong: #cfccc5;
+  --ink: #16171b;
+  --ink-2: #45464d;
+  --ink-3: #66676e;
+  --on-ink: #ffffff;
+  --hatch: #c9c6bf;
+
+  /* channel hues: --ch-* for dots/bars/borders, --ch-*-text for text on light tints (AA) */
+  --ch-email: #4f46e5;        --ch-email-text: #3730a3;
+  --ch-linkedin: #0a66c2;     --ch-linkedin-text: #0a4f96;
+  --ch-x: #16171b;            --ch-x-text: #16171b;
+  --ch-seo: #0f8a7e;          --ch-seo-text: #0b665d;
+  --ch-video: #e11d48;        --ch-video-text: #a3122f;
+  --ch-ads: #d97706;          --ch-ads-text: #8a4b06;
+  --ch-other: #8a8b91;        --ch-other-text: #45464d;
+
+  --danger: #c2261c;
+  --danger-tint: #fdecea;
+  --ok: #18794e;
+  --ok-tint: #e7f5ee;
+
+  --shadow-1: 0 1px 2px rgb(22 23 27 / 0.05), 0 1px 1px rgb(22 23 27 / 0.03);
+  --shadow-2: 0 6px 18px -6px rgb(22 23 27 / 0.12), 0 2px 4px rgb(22 23 27 / 0.05);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0f1217;
+  --surface: #161a21;
+  --surface-2: #1b2029;
+  --sunken: #0b0e12;
+  --line: #262c36;
+  --line-strong: #353d4a;
+  --ink: #eceef2;
+  --ink-2: #b4bac4;
+  --ink-3: #8e95a1;
+  --on-ink: #0f1217;
+  --hatch: #3a4250;
+
+  --ch-email: #8b8cf8;        --ch-email-text: #a9aafb;
+  --ch-linkedin: #5aa2e8;     --ch-linkedin-text: #8cc0f0;
+  --ch-x: #d9dce2;            --ch-x-text: #e6e8ec;
+  --ch-seo: #3fbfae;          --ch-seo-text: #6fd3c5;
+  --ch-video: #f2718e;        --ch-video-text: #f69bb0;
+  --ch-ads: #f0b04a;          --ch-ads-text: #f4c477;
+  --ch-other: #8e95a1;        --ch-other-text: #b4bac4;
+
+  --danger: #f07167;
+  --danger-tint: #3a1a1a;
+  --ok: #4cc38a;
+  --ok-tint: #12291f;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 8px 24px -8px rgb(0 0 0 / 0.6), 0 2px 4px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-on-ink: var(--on-ink);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-ok: var(--ok);
+  --color-ok-tint: var(--ok-tint);
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sample data: hatched grey (DESIGN_SPEC §3). */
+.hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--hatch) 0 1.5px,
+    transparent 1.5px 6px
+  );
+}
+
+/* Tier chips: fill style, never hue. The channel colour comes in via --c. */
+.tier-primary {
+  background: var(--ink);
+  color: var(--on-ink);
+  border: 1px solid var(--ink);
+}
+.tier-secondary {
+  background: color-mix(in oklab, var(--ink) 9%, transparent);
+  color: var(--ink);
+  border: 1px solid transparent;
+}
+.tier-experimental {
+  background: transparent;
+  color: var(--ink-2);
+  border: 1px dashed var(--line-strong);
+}
+
+/* Shimmer for skeletons. */
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--sunken) 25%, var(--surface-2) 50%, var(--sunken) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.live-dot {
+  animation: live-pulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton, .live-dot { animation: none; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+}
+
+@media print {
+  body { background: white; }
+}
