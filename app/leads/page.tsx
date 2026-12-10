@@ -3,7 +3,7 @@ import { LeadsBoard, type LeadRow } from "@/components/leads/LeadsBoard";
 import { SampleDataControl } from "@/components/leads/SampleDataControl";
 import { sql } from "@/lib/db";
 import { getOriginFilter, getState, originsFor } from "@/lib/state";
-import { dealUrl } from "@/lib/hubspot";
+import { dealUrl, stageLabels } from "@/lib/hubspot";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,8 @@ export default async function LeadsPage() {
   const [rows, labels, dealStages, portal, sample] = await Promise.all([
     sql`select l.*, c.title as campaign_title from leads l left join campaigns c on c.id = l.campaign_id
         where l.origin = any(${origins}) order by l.created_at desc limit 500`,
-    getState<Record<string, string>>("hubspot_stages"),
+    // Real stage labels from HubSpot (cached after the first call); ids are shown if HubSpot can't be reached.
+    stageLabels().then((value) => ({ value })).catch(() => null),
     getState<Record<string, string>>("hubspot_deal_stages"),
     getState<{ portalId: number }>("hubspot_portal"),
     getState<{ campaignId: string }>("sample_campaign"),
