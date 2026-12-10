@@ -92,7 +92,7 @@ _Last updated: Stages 0–6 complete (one Stage 5 check needs you, see Next step
 
 ## Assumptions made
 - **Reports use no AI.** "What we learned" lines are computed in code from the same numbers (best and worst lead rate, cheapest and dearest cost per SQL, best ICP segment) plus the rules that fired. "Next steps" shows the stored Next move for that view, or "Not enough data yet".
-- **Report period:** from/to are IST calendar days; the default is the last 90 days. Cost-benefit scales monthly benchmark costs to the period (× days ÷ 30) only for cost per lead/SQL; the table shows monthly cost.
+- **Report period:** from/to are IST calendar days; the default is the last 90 days. Cost-benefit compares the monthly benchmark cost with the period's leads and SQLs scaled to 30 days (× 30 ÷ days).
 - **Sample history** (the 540 history rows) is included only when no single campaign is picked, because it isn't tied to a campaign.
 - **Marketing-team audience** gets channel-level KPIs (clicks, CTR, leads, lead rate) and an extra "Top tracking links" slide; Shubham gets leads, SQLs, pipeline and cost per SQL.
 - **The deck is always light,** even in dark mode, so prints, PDFs and the projector match.
