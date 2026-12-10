@@ -49,8 +49,9 @@ export async function POST(req: Request) {
     if (!when) return err("Pick a time on the calendar first");
     if (new Date(when).getTime() < Date.now() + 2 * 60_000) return err("Pick a time at least 2 minutes from now");
     const r = await schedulePost(a, new Date(when).toISOString());
-    await sql`update assets set status = 'scheduled', buffer_post_id = ${r.postId}, scheduled_for = ${r.dueAt} where id = ${assetId}`;
-    return NextResponse.json({ ok: true, status: "scheduled", buffer_post_id: r.postId, scheduled_for: r.dueAt, channel: r.channelName });
+    const meta = { ...a.meta, buffer: { channel: r.channelName, firstCommentInBody: r.firstCommentInBody } };
+    await sql`update assets set status = 'scheduled', buffer_post_id = ${r.postId}, scheduled_for = ${r.dueAt}, meta = ${JSON.stringify(meta)} where id = ${assetId}`;
+    return NextResponse.json({ ok: true, status: "scheduled", buffer_post_id: r.postId, scheduled_for: r.dueAt, channel: r.channelName, firstCommentInBody: r.firstCommentInBody });
   } catch (e) {
     if (e instanceof BufferError) return err(e.message, 502, "Buffer");
     return err(e instanceof Error ? e.message : String(e), 500);

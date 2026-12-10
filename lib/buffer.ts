@@ -86,7 +86,7 @@ function postInput(a: Asset, channelId: string, dueAt: string, img: { id: string
 
 const RESULT = "... on PostActionSuccess { post { id dueAt } } ... on MutationError { message }";
 
-export async function schedulePost(a: Asset, dueAt: string): Promise<{ postId: string; dueAt: string; channelName: string }> {
+export async function schedulePost(a: Asset, dueAt: string): Promise<{ postId: string; dueAt: string; channelName: string; firstCommentInBody: boolean }> {
   const service = BUFFER_SERVICE[a.channel];
   if (!service) throw new BufferError(`${a.channel} isn't posted through Buffer`);
   const { organizationId, channels } = await bufferSetup();
@@ -94,10 +94,18 @@ export async function schedulePost(a: Asset, dueAt: string): Promise<{ postId: s
   if (!ch) throw new BufferError(`No ${service} channel is connected in Buffer. Connect one at publish.buffer.com.`);
   const img = a.media.find((m) => m.type === "image");
   const image = img ? { id: await uploadImage(img.url, organizationId), alt: img.alt } : null;
-  const d = await gql<{ createPost: { post?: { id: string; dueAt: string }; message?: string } }>(
-    `mutation($input: CreatePostInput!) { createPost(input: $input) { ${RESULT} } }`, { input: postInput(a, ch.id, dueAt, image) });
+  const create = (input: ReturnType<typeof postInput>) => gql<{ createPost: { post?: { id: string; dueAt: string }; message?: string } }>(
+    `mutation($input: CreatePostInput!) { createPost(input: $input) { ${RESULT} } }`, { input });
+  const input = postInput(a, ch.id, dueAt, image);
+  let d = await create(input);
+  let firstCommentInBody = false;
+  // Buffer's free plan rejects LinkedIn first comments. Retry once with the comment's link at the end of the post, and say so.
+  if (!d.createPost.post && a.channel === "linkedin" && a.first_comment && /first comment requires a paid plan/i.test(d.createPost.message ?? "")) {
+    d = await create({ ...input, text: `${input.text}\n\n${a.first_comment}`, metadata: { linkedin: { firstComment: undefined } } });
+    firstCommentInBody = !!d.createPost.post;
+  }
   if (!d.createPost.post) throw new BufferError(d.createPost.message ?? "Buffer did not confirm the post");
-  return { postId: d.createPost.post.id, dueAt: d.createPost.post.dueAt, channelName: ch.displayName ?? ch.name };
+  return { postId: d.createPost.post.id, dueAt: d.createPost.post.dueAt, channelName: ch.displayName ?? ch.name, firstCommentInBody };
 }
 
 export async function reschedulePost(postId: string, dueAt: string) {
