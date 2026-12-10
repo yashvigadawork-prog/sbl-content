@@ -126,7 +126,7 @@ export function generateJSON<T>(
     const temperature = opts.temperature ?? 0.7;
     const errors: string[] = [];
 
-    const geminiModel = process.env.GEMINI_MODEL ?? 'gemini-2.5-flash';
+    const geminiModel = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash';
     if (opts.forceGeminiFail) errors.push('gemini: forced failure (test)');
     else if (!process.env.GEMINI_API_KEY) errors.push('gemini: GEMINI_API_KEY not set');
     else {

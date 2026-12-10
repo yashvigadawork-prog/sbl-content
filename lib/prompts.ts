@@ -288,6 +288,8 @@ export function planPrompt(i: {
   historicRoiScores: Record<string, number>;
   costScores: Record<string, number>;
   trendItems: TrendItem[];
+  /** Share (0-100) of trendItems whose title mentions the analysis key ideas; computed in code. */
+  trendShare?: number;
   competitorNotes: string;
 }): Prompt {
   return {
@@ -299,7 +301,11 @@ ICP: ${ICP_MD}
 COMPANY: ${COMPANY_MD}
 HISTORIC ROI BY CHANNEL (sample data, already scored 0-100 in code): ${json(i.historicRoiScores)}
 COST BY CHANNEL (benchmark estimate, already scored 0-100 in code, higher = cheaper): ${json(i.costScores)}
-TREND SIGNALS (live, with sources): ${json(i.trendItems)}
+TREND SIGNALS (live, with sources): ${json(i.trendItems)}${
+      i.trendShare === undefined
+        ? ''
+        : `\nTREND BASE (share of the ${i.trendItems.length} signals whose titles mention this content's key ideas, 0-100, computed in code): ${i.trendShare}`
+    }
 COMPETITOR ACTIVITY NOTES: ${i.competitorNotes}
 
 Channels: email, linkedin, x, seo_blog_aeo, short_video, paid_ads, substack, youtube_long.

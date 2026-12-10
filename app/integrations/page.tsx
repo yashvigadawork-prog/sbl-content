@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CircleCheck, CircleDashed, CircleAlert, CircleMinus } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { Card, Button } from "@/components/ui";
+import { Card, buttonClasses } from "@/components/ui";
 import { getIntegrationStatus, type Health } from "@/lib/integrations";
 import { fmtDateTime } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -24,7 +24,7 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
       <PageHeader
         title="Integrations"
         description={<>Each service is checked with a light test call. {connected} of {services.length} connected.{cachedAt && <> Cached result from {fmtDateTime(cachedAt)}.</>}</>}
-        action={<Link href="/integrations?refresh=1"><Button>Re-check now</Button></Link>}
+        action={<Link href="/integrations?refresh=1" className={buttonClasses()}>Re-check now</Link>}
       />
       <Card className="divide-y divide-line overflow-hidden">
         {services.map((s) => {

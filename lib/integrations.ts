@@ -53,7 +53,7 @@ async function okJson(res: Response, service: string) {
 }
 
 const checkGemini = () => httpCheck("gemini", "Gemini", "LLM (primary)", ["GEMINI_API_KEY"], async () => {
-  const model = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
+  const model = process.env.GEMINI_MODEL ?? "gemini-3.5-flash";
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}`, {
     headers: { "x-goog-api-key": process.env.GEMINI_API_KEY! }, cache: "no-store",
   });
@@ -117,6 +117,15 @@ async function checkAppsScript(): Promise<ServiceStatus> {
     detail: last ? `Last /api/sync call: ${new Date(last.updated_at).toISOString()}` : "SYNC_SECRET set. No sync received yet: add the script and its 15-minute trigger (scripts/apps-script.gs)." };
 }
 
+async function checkCompetitorRss(): Promise<ServiceStatus> {
+  const s = { key: "competitor_rss", name: "Competitor RSS", role: "Trend signals from competitor blogs", envVars: [] as string[], checkedAt: now() };
+  const st = await getState<{ domain: string; ok: boolean; url?: string }[]>("rss_status");
+  if (!st) return { ...s, health: "missing", detail: "Runs on the first Inspire me" };
+  const ok = st.value.filter((f) => f.ok).map((f) => f.domain);
+  return { ...s, checkedAt: new Date(st.updated_at).toISOString(), health: ok.length ? "connected" : "erroring",
+    detail: `${ok.length} of ${st.value.length} feeds responded${ok.length ? `: ${ok.join(", ")}` : ""}` };
+}
+
 function optional(key: string, name: string, role: string, envVars: string[]): ServiceStatus {
   return base(key, name, role, envVars, true) ?? { key, name, role, envVars, checkedAt: now(), health: "connected", detail: "Set" };
 }
@@ -132,6 +141,7 @@ export async function getIntegrationStatus(force = false): Promise<{ services: S
   const services = [
     neon, ...rest,
     neon.health === "connected" ? await checkAppsScript() : { ...(base("apps_script", "Apps Script", "Gmail reply sync, every 15 min", ["SYNC_SECRET"]) ?? { key: "apps_script", name: "Apps Script", role: "Gmail reply sync, every 15 min", envVars: ["SYNC_SECRET"], checkedAt: now(), health: "missing" as Health, detail: "Needs the database to record syncs" }) },
+    await checkCompetitorRss(),
     optional("bluesky", "Bluesky", "Optional live replies", ["BLUESKY_HANDLE", "BLUESKY_APP_PASSWORD"]),
     optional("pollinations", "Pollinations token", "Optional: removes watermark and anonymous rate limit", ["POLLINATIONS_TOKEN"]),
   ];

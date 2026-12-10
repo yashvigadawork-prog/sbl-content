@@ -1,12 +1,14 @@
-import { PenLine } from "lucide-react";
-import { EmptyState } from "@/components/ui";
+import { Suspense } from "react";
 import { PageHeader } from "@/components/PageHeader";
+import { CreateCampaign } from "@/components/create/CreateCampaign";
 
 export default function Home() {
   return (
     <>
-      <PageHeader title="New campaign" description="Paste a guide or a URL, or let live trend signals inspire one." />
-      <EmptyState icon={PenLine} title="Campaign creation arrives in Stage 1" body="Paste text or a URL, pick persona, objective and effort, or use Inspire me." />
+      <PageHeader title="New campaign" description="Turn one piece of SBL.so content into a scored channel plan, ready-to-post assets and tracked leads." />
+      <Suspense>
+        <CreateCampaign />
+      </Suspense>
     </>
   );
 }
