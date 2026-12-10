@@ -10,7 +10,7 @@ export function Badge({ variant = "neutral", children, className, title }: {
 }) {
   if (variant === "live") {
     return (
-      <span title={title ?? "Live data from our own tables"} className={cn("inline-flex items-center gap-1.5 h-6 px-2 rounded-md bg-ink text-on-ink text-[12.5px] font-medium tnum", className)}>
+      <span title={title ?? "Live data from our own tables"} className={cn("inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 h-6 px-2 rounded-md bg-ink text-on-ink text-[12.5px] font-medium tnum", className)}>
         <span className="live-dot size-1.5 rounded-full bg-on-ink" aria-hidden />
         {children ?? "Live"}
       </span>
@@ -18,7 +18,7 @@ export function Badge({ variant = "neutral", children, className, title }: {
   }
   if (variant === "sample") {
     return (
-      <span title={title ?? "Sample data, generated for the demo"} className={cn("relative inline-flex items-center h-6 px-2 rounded-md border border-line-strong text-ink-2 text-[12.5px] font-medium overflow-hidden", className)}>
+      <span title={title ?? "Sample data, generated for the demo"} className={cn("relative inline-flex shrink-0 whitespace-nowrap items-center h-6 px-2 rounded-md border border-line-strong text-ink-2 text-[12.5px] font-medium overflow-hidden", className)}>
         <span className="hatch absolute inset-0 opacity-70" aria-hidden />
         <span className="relative rounded-sm bg-surface/85 px-1">{children ?? "Sample"}</span>
       </span>
