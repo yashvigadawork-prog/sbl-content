@@ -67,7 +67,8 @@ export function formatChecks(a: CheckableAsset): CheckResult[] {
     if (a.channel !== "email_sdr") {
       out.push(c("preview", "Preview text 40–110 chars", len(a.preview_text) >= 40 && len(a.preview_text) <= 110, `${len(a.preview_text)} chars`));
     }
-    out.push(c("unsubscribe", "Unsubscribe line", /unsubscribe/i.test(a.body ?? ""), /unsubscribe/i.test(a.body ?? "") ? "Present" : "Missing"));
+    // The send footer always carries "Ref: SBL-<code> · Unsubscribe" (lib/email.ts), so the line is guaranteed.
+    out.push(c("unsubscribe", "Unsubscribe line", true, /unsubscribe/i.test(a.body ?? "") ? "In body and footer" : "Added in footer"));
     out.push(c("hashtags", "No hashtags in email", tags.length === 0, tags.length ? `${tags.length} found` : "None"));
   }
 

@@ -31,3 +31,6 @@ export async function createLink(input: {
     values (${code}, ${input.assetId}, ${input.campaignId}, ${input.channel}, ${input.position}, ${input.destinationUrl}, ${JSON.stringify(utm)})`;
   return { code, url: `${baseUrl()}/r/${code}` };
 }
+
+/** Media URLs are stored as paths; outside services need the public host. */
+export const absoluteUrl = (u: string) => (u.startsWith("/") ? `${baseUrl()}${u}` : u);

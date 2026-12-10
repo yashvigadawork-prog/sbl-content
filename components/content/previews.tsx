@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Copy, Check, MessageCircle, Repeat2, Heart, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui";
 import type { Asset } from "@/types";
+import { emailText, refLine } from "@/lib/email";
 
 /** Shows a placeholder as a readable chip until approval swaps in the tracking link. */
 function withLinks(s: string | null | undefined) {
@@ -40,8 +41,9 @@ export function EmailPreview({ a }: { a: Asset }) {
           </ol>
         )}
       </div>
-      <div className="px-5 py-2.5 border-t border-line text-[13px] text-ink-3">
-        Ref: SBL-{code ?? "‹code added on approval›"} · Unsubscribe
+      <div className="px-5 py-2.5 border-t border-line text-[13px] text-ink-3 flex flex-wrap items-center justify-between gap-2">
+        <span>{refLine(code).replace("XXXXXXX", "‹code on approval›")}</span>
+        <CopyButton label="Copy plain text" text={emailText(a, code)} />
       </div>
     </div>
   );

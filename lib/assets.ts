@@ -1,6 +1,5 @@
 import { sql } from "./db";
 import { COMPANY_MD } from "./context";
-import { baseUrl } from "./links";
 import { formatChecks, findUnverifiedNumbers, type CheckResult } from "./checks";
 import { generateJSON } from "./ai/llm";
 import { generateEmailPrompt, generateSocialPrompt, type GenerateInput } from "./prompts";
@@ -26,18 +25,22 @@ export function assetChannelsFor(scores: { channel: PlanChannel; tier: Tier }[],
 const OG_TEMPLATE: Partial<Record<AssetChannel, string>> = { linkedin: "quote", x_thread: "quote", short_video: "cover", paid_ads: "ad" };
 
 export function ogUrl(template: string, q: Record<string, string>) {
-  return `${baseUrl()}/api/og/${template}.png?${new URLSearchParams(q).toString()}`;
+  // Stored relative so it survives a host change; absoluteUrl() adds the host where an outside service (Buffer) needs it.
+  return `/api/og/${template}.png?${new URLSearchParams(q).toString()}`;
 }
 
 type Generated = EmailAsset | SocialAsset;
 
-/** All text of an asset, for the number check. */
+/** Model notes and machine fields that never reach a reader, so their numbers are not claims. */
+export const NOT_PUBLISHED = new Set(["facts_used", "faq_schema", "url_placeholder", "format_notes", "why_this_channel", "history", "links", "pollinations"]);
+
+/** All published text of an asset, for the number check. */
 function allText(a: Record<string, unknown>): string {
   const parts: string[] = [];
   const walk = (v: unknown) => {
     if (typeof v === "string") parts.push(v);
     else if (Array.isArray(v)) v.forEach(walk);
-    else if (v && typeof v === "object") Object.entries(v).forEach(([k, x]) => { if (k !== "facts_used" && k !== "faq_schema" && k !== "url_placeholder") walk(x); });
+    else if (v && typeof v === "object") Object.entries(v).forEach(([k, x]) => { if (!NOT_PUBLISHED.has(k)) walk(x); });
   };
   walk(a);
   return parts.join("\n");

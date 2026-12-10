@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { sql } from "@/lib/db";
-import { baseUrl } from "@/lib/links";
 import { pollinationsUrl } from "@/lib/pollinations";
 import type { Asset, MediaItem } from "@/types";
 
@@ -30,7 +29,7 @@ export async function POST(req: Request) {
   }
 
   // Public, extension-terminated proxy URL so Buffer can fetch it (INTEGRATIONS §1 Images).
-  const item: MediaItem = { type: "image", url: `${baseUrl()}/api/media/p/${a.id}-${seed}.jpg`, alt: (a.alt_text ?? prompt).slice(0, 125) };
+  const item: MediaItem = { type: "image", url: `/api/media/p/${a.id}-${seed}.jpg`, alt: (a.alt_text ?? prompt).slice(0, 125) };
   const media = [item, ...(a.media ?? []).filter((m) => !m.url.includes("/api/media/p/"))];
   const meta = { ...a.meta, pollinations: { ...(a.meta.pollinations as Record<string, string> | undefined), [String(seed)]: src } };
   await sql`update assets set media = ${JSON.stringify(media)}, meta = ${JSON.stringify(meta)} where id = ${a.id}`;

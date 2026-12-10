@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { getCampaign } from "@/lib/queries";
-import { generateGroup, generateInput, toRow } from "@/lib/assets";
+import { generateGroup, generateInput, toRow, NOT_PUBLISHED } from "@/lib/assets";
 import { formatChecks, findUnverifiedNumbers } from "@/lib/checks";
 import { COMPANY_MD } from "@/lib/context";
 import { approveWithLinks } from "@/lib/approve";
@@ -40,7 +40,7 @@ async function load(id: string) {
 async function recheck(a: Asset, sourceText: string) {
   const checks = formatChecks({ ...a, meta: a.meta });
   const text = [a.title, a.hook, a.body, a.caption, a.first_comment, a.preview_text, a.cta, ...(a.subject_lines ?? []).map((s) => s.text),
-    JSON.stringify({ ...a.meta, faq_schema: undefined, facts_used: undefined, history: undefined })].join("\n");
+    JSON.stringify(Object.fromEntries(Object.entries(a.meta).filter(([k]) => !NOT_PUBLISHED.has(k))))].join("\n");
   return { checks, unverified: findUnverifiedNumbers(text, sourceText, COMPANY_MD) };
 }
 
