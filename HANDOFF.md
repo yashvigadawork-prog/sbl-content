@@ -1,6 +1,6 @@
 # HANDOFF.md
 
-_Last updated: Stages 0–3 complete, verified on the deployed URL **https://sbl-content.vercel.app** (10 Dec 2026)._
+_Last updated: Stages 0–4 complete, verified on the deployed URL **https://sbl-content.vercel.app** (10 Dec 2026)._
 
 ## Status
 - **Stage 0 complete (live):**
@@ -39,6 +39,19 @@ _Last updated: Stages 0–3 complete, verified on the deployed URL **https://sbl
     - Errors show Buffer's own message, for example the paid-plan message below.
   - **Gmail:** the newsletter was sent to `GMAIL_USER` (Gmail accepted it). Subject from the chosen subject line, `X-SBL-Ref: SBL-0IPYJ4r` header, `Ref: SBL-0IPYJ4r · Unsubscribe` footer. Recipients come from a dropdown of env inboxes only; addresses never reach the browser.
 
+- **Stage 4 complete (live):**
+  - **Lead form** `/l/<campaignId>?code=<tracking code>`: public, without the internal sidebar (`middleware.ts` + `AppShell`). A test lead was submitted:
+    - saved as `form` / `live`, with channel `linkedin` taken from the code;
+    - Gemini assigned Persona A, ICP score 90;
+    - HubSpot got a contact plus a deal "SBL.so | linkedin | Test Lead (demo)" in Appointment Scheduled, associated with the contact (checked through the HubSpot API).
+  - **HubSpot errors** are shown, never hidden. A `.example` email was rejected ("Email address … is invalid"). The lead stays saved, and the drawer offers "Retry HubSpot sync".
+  - **Sample data** (`POST` / `DELETE /api/seed-sample`, Load / Reload / Clear on `/leads`):
+    - 540 history rows, 6 cost rows, a sample campaign with 10 published assets and 20 links, 400 clicks and 60 leads;
+    - deterministic: two loads give identical totals;
+    - Clear removed only sample rows: the live click and the live lead survived.
+  - **`/leads`:** tabs All / Form / Email reply / Comment / DM with counts; persona chip, ICP bar, stage pill (HubSpot's real label for live leads); a side drawer with a HubSpot deal link (live) or "never sent to HubSpot" (sample). Comment and DM tabs state the API limit.
+  - **Live / Sample / All:** `/leads` showed 1 / 60 / 61. The Plan page's historic-ROI bars show "no data" in Live, with a note that totals were scored with the history present when the plan ran.
+
 ## Not done / known issues
 - **Buffer free plan: no LinkedIn first comment.** Buffer rejects it ("LinkedIn first comment requires a paid plan"). The app retries once with the link at the end of the post and says so in the calendar panel. **Deviation** from the ACCEPTANCE wording "with a first comment".
 - **Instagram (short video)** goes out as a Story with the 9:16 cover image, because the MP4 is only rendered locally (Stage 7). Not tested live yet.
@@ -52,6 +65,11 @@ _Last updated: Stages 0–3 complete, verified on the deployed URL **https://sbl
 - No mobile nav below the `lg` breakpoint (1024px). Calendar, Results, Dashboard, Leads and Reports are placeholders until their stages.
 
 ## Assumptions made
+- **Lead scoring prompt:** prompts.md has none, so `lib/leads.ts` uses a short prompt built on icp.md only: persona A–E, an ICP score from 0–100, and a reason. Little information means a low score; it doesn't guess company size.
+- **channel_costs stay on Clear:** they're benchmark estimates with sources, and the table has no `origin` column. Load rewrites them.
+- **Sample campaign** is tracked in `app_state.sample_campaign` (campaigns have no `origin` column). Its link codes are fixed (`smp0m`, `smp0i`, …).
+- **Sample leads' channel mix:** comments and DMs follow LinkedIn's and X's share of history leads. X has 0 sample leads, so all of them land on LinkedIn.
+- **Lead form honeypot:** a hidden `website` field; bots that fill it are rejected.
 - **Extra table `app_state`** (key/value): last sync time, cached Buffer and HubSpot IDs, integration checks, RSS status. INTEGRATIONS §1 allows caching "in the DB".
 - **Live/Sample/All** is stored in the cookie `sbl_origin` (default "All").
 - **Font:** Schibsted Grotesk via `next/font`. Chrome is ink and neutrals only, so hue always means channel.
@@ -76,9 +94,9 @@ _Last updated: Stages 0–3 complete, verified on the deployed URL **https://sbl
 - **Sent emails** sit on the calendar on the day they were sent.
 
 ## Next step
-1. Check your inbox (`GMAIL_USER`) for the newsletter "subject line 1" email with the `Ref: SBL-…` footer.
+1. Optional: in HubSpot, open Deals to see "SBL.so | linkedin | Test Lead (demo)". Delete it after the demo if you like.
 2. Paste into Claude Code:
-   > Read CLAUDE.md, PROMPT.md and HANDOFF.md. Stages 0–3 are done on https://sbl-content.vercel.app. Start Stage 4 (lead form, HubSpot, sample data, /leads) and verify it on the live URL.
+   > Read CLAUDE.md, PROMPT.md and HANDOFF.md. Stages 0–4 are done on https://sbl-content.vercel.app. Start Stage 5 (Measure: results page, dashboard, /api/sync, email-reply ingest via Apps Script) and verify it on the live URL.
 
 ## Setup on a new laptop
 ```
@@ -93,13 +111,14 @@ npm run dev                   # http://localhost:3000
 - **Deployed URL:** https://sbl-content.vercel.app (Vercel project `sbl-content`; every push to `main` deploys).
 - **Vercel env vars:** Project → Settings → Environment Variables. Paste the whole `.env.local` into the Key box; it splits into rows by itself.
 
-## Files changed (Stages 1–3)
+## Files changed (Stages 1–4)
 - **Stage 1:** `app/api/{ideas,analyse,plan,campaigns/[id]}`, `app/campaigns/**`, `components/{create,plan}`, `lib/{personas,http,extract,trends,scoring,verbatim,queries,ui-options,api-client}.ts`.
 - **Stage 2:**
   - Routes: `app/api/{generate,assets/[id],assets/approve-all,og/[template],media/image,media/p/[file]}`, `app/campaigns/[id]/content/page.tsx`.
   - Components: `components/content/{ContentBoard,previews}.tsx`.
   - Lib: `lib/{assets,approve,checks,email,pollinations}.ts`.
 - **Stage 3:** `app/r/[code]/route.ts`, `app/api/schedule/route.ts`, `app/api/email/send/route.ts`, `app/campaigns/[id]/calendar/page.tsx`, `components/calendar/CalendarBoard.tsx`, `lib/buffer.ts`. Also `lib/integrations.ts` (Groq shows optional).
+- **Stage 4:** `middleware.ts`, `app/l/[campaignId]/page.tsx`, `app/api/{leads,hubspot/sync,seed-sample}`, `app/leads/page.tsx`, `components/leads/{LeadForm,LeadsBoard,SampleDataControl}.tsx`, `lib/{hubspot,leads}.ts`, `lib/sample/seed.ts`. Also `components/shell/AppShell.tsx` (public pages skip the shell) and `app/campaigns/[id]/plan/page.tsx` (Live filter).
 - **Also edited:** `lib/db.ts` (retry), `tsconfig.json` (excludes `scripts`), `.env.example` (Gemini model).
 
 ## Demo notes
@@ -114,4 +133,9 @@ npm run dev                   # http://localhost:3000
   5. Drag the card to another day: Buffer's time changes too.
   6. Click Remove from Buffer afterwards.
 - **Email demo:** pick the Newsletter card → "Our inbox" → Send now → show the email in Gmail with the Ref footer.
+- **Leads demo:**
+  1. Open `/l/<campaign id>?code=<code>` on a phone, or show the form, and submit.
+  2. Open `/leads`: the row appears with its persona and ICP score.
+  3. Open the drawer, then "Open the deal in HubSpot".
+  4. Flip Live / Sample / All in the top bar and watch the counts change.
 
