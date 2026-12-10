@@ -68,7 +68,11 @@ const checkGroq = () => httpCheck("groq", "Groq", "LLM (fallback)", ["GROQ_API_K
   const has = j.data?.some((m) => m.id === model);
   if (!has) throw new Error(`Key valid, but model ${model} is not listed`);
   return `Key valid · model ${model} available`;
-});
+}).then((st) =>
+  // Without Groq, llm.ts falls back to Gemini Flash-Lite, so a missing key is optional rather than a gap.
+  st.health === "missing" && process.env.GEMINI_API_KEY
+    ? { ...st, health: "optional" as const, detail: `Not set. Backup in use instead: Gemini ${process.env.GEMINI_FALLBACK_MODEL ?? "gemini-3.5-flash-lite"}${process.env.GEMINI_API_KEY_2 ? " on GEMINI_API_KEY_2" : ""}` }
+    : st);
 
 const checkBuffer = () => httpCheck("buffer", "Buffer", "Social scheduling (LinkedIn, X, Instagram)", ["BUFFER_API_KEY"], async () => {
   const gql = async (query: string) => {
