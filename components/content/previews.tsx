@@ -1,9 +1,12 @@
 "use client";
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Copy, Check, MessageCircle, Repeat2, Heart, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui";
 import type { Asset } from "@/types";
 import { emailText, refLine } from "@/lib/email";
+
+const VideoPlayer = dynamic(() => import("./VideoPlayer"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse bg-ink" /> });
 
 /** Shows a placeholder as a readable chip until approval swaps in the tracking link. */
 function withLinks(s: string | null | undefined) {
@@ -178,10 +181,13 @@ export function VideoPreview({ a }: { a: Asset }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-[13rem_1fr] gap-5 items-start">
       <div className="mx-auto w-[13rem] aspect-[9/16] rounded-[1.75rem] border-[6px] border-ink bg-ink overflow-hidden">
-        {cover ? <MediaImg url={cover.url} alt={cover.alt} cover /> : <div className="grid h-full place-items-center p-4 text-center text-on-ink text-[15px] font-semibold">{String(a.meta.cover_text ?? a.hook ?? "")}</div>}
+        {sb.length ? <VideoPlayer storyboard={sb} /> : cover ? <MediaImg url={cover.url} alt={cover.alt} cover /> : <div className="grid h-full place-items-center p-4 text-center text-on-ink text-[15px] font-semibold">{String(a.meta.cover_text ?? a.hook ?? "")}</div>}
       </div>
       <div className="min-w-0">
-        <p className="text-[13.5px] text-ink-3 mb-2">Ready to upload to YouTube Shorts and Instagram Reels. Rendering the MP4 is the Stage 7 stretch goal.</p>
+        <p className="text-[13.5px] text-ink-3 mb-2">
+          Preview of the storyboard ({sb.reduce((n, s) => n + Number(s.seconds), 0)}s, 1080×1920, captions on screen, no voiceover audio). The MP4 is rendered on a laptop, not here:{" "}
+          <code className="rounded bg-sunken px-1.5 py-0.5 text-[12.5px] text-ink-2">npm run video -- {a.id}</code>. Then upload it to YouTube Shorts or Instagram Reels by hand.
+        </p>
         <ol className="grid gap-2">
           {sb.map((s) => (
             <li key={s.scene} className="grid grid-cols-[3.5rem_1fr] gap-3 rounded-lg border border-line bg-surface px-3 py-2.5 text-[14px]">

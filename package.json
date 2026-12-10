@@ -6,12 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "video": "node --env-file=.env.local scripts/render-video.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",
     "@mozilla/readability": "^0.6.0",
     "@neondatabase/serverless": "^1.2.2",
+    "@remotion/google-fonts": "4.0.549",
+    "@remotion/player": "4.0.549",
     "@vercel/og": "^1.0.3",
     "linkedom": "^0.18.15",
     "lucide-react": "^1.89.0",
@@ -23,10 +26,12 @@
     "qrcode": "^1.5.4",
     "react": "19.1.0",
     "react-dom": "19.1.0",
+    "remotion": "4.0.549",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@remotion/cli": "4.0.549",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/nodemailer": "^8.0.2",
