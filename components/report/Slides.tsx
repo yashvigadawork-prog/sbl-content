@@ -18,7 +18,7 @@ export function SlideFrame({ d, k, n, total }: { d: ReportData; k: SlideKey; n: 
         <div className="absolute inset-0 flex flex-col" style={{ padding: "4cqw 5cqw 3cqw" }}>
           <p className="font-semibold uppercase" style={{ fontSize: "1.1cqw", letterSpacing: "0.12em", color: c(INK.ink3) }}>{SECTION_LABEL[SLIDE_SECTION[k]]}</p>
           <h2 className="font-semibold" style={{ fontSize: "3.3cqw", lineHeight: 1.1, letterSpacing: "-0.02em", marginTop: "0.6cqw" }}>{TITLES[k](d)}</h2>
-          <div className="flex-1 min-h-0" style={{ marginTop: "2.6cqw" }}><Body d={d} k={k} /></div>
+          <div className="flex-1 min-h-0 overflow-hidden" style={{ marginTop: "2.4cqw", marginBottom: "1.4cqw" }}><Body d={d} k={k} /></div>
           <div className="flex items-center justify-between" style={{ fontSize: "1.05cqw", color: c(INK.ink3), borderTop: `1px solid ${c(INK.line)}`, paddingTop: "1.1cqw" }}>
             <span className="flex items-center" style={{ gap: "1cqw" }}>
               <span style={{ border: `1px ${sample ? "dashed" : "solid"} ${c(sample ? INK.sample : INK.ink)}`, color: c(sample ? INK.sample : INK.ink), borderRadius: "0.4cqw", padding: "0.15cqw 0.6cqw", fontWeight: 600 }}>{originLabel(d.origins)}</span>
@@ -109,7 +109,7 @@ function Body({ d, k }: { d: ReportData; k: SlideKey }) {
       return (
         <div className="flex h-full flex-col justify-between">
           <div className="grid grid-cols-4" style={{ gap: "3cqw" }}>{kpis.map((x) => <Kpi key={x.label} {...x} />)}</div>
-          <p style={{ fontSize: "2cqw", lineHeight: 1.35, color: c(INK.ink2), maxWidth: "80cqw" }}>
+          <p style={{ fontSize: "1.8cqw", lineHeight: 1.35, color: c(INK.ink2), maxWidth: "80cqw" }}>
             {t.clicks.value ? <>{fmtInt(t.clicks.value)} clicks from {fmtInt(t.posts.value)} posts and sends brought in {fmtInt(t.leads.value)} leads{d.learned[0] ? `. ${d.learned[0]}` : "."}</> : "No tracked activity in this period and view yet."}
           </p>
         </div>
@@ -137,20 +137,20 @@ function Body({ d, k }: { d: ReportData; k: SlideKey }) {
     case "leads":
       return (
         <div className="grid h-full grid-cols-[1fr_1.5fr]" style={{ gap: "4cqw" }}>
-          <div className="flex flex-col" style={{ gap: "2.4cqw" }}>
+          <div className="flex flex-col" style={{ gap: "2cqw" }}>
             <div className="grid grid-cols-2" style={{ gap: "2cqw" }}>
-              <Kpi label="SQLs" value={fmtInt(t.sqls.value)} note={splitNote(t.sqls.split)} formula="SQL or customer stage" />
-              <Kpi label="Pipeline" value={fmtUsd(d.pipeline)} formula="SQLs × $1,188" />
+              <Kpi compact label="SQLs" value={fmtInt(t.sqls.value)} formula="SQL or customer stage" />
+              <Kpi compact label="Pipeline" value={fmtUsd(d.pipeline)} formula="SQLs × $1,188" />
             </div>
             {d.bySource.length ? (
               <Table head={["Lead source", "Leads"]} rows={d.bySource.map((s) => [s.source, <span key="n">{fmtInt(s.n)} <span style={{ color: c(INK.ink3), fontSize: "1.05cqw" }}>{splitNote(s.split)}</span></span>])} />
             ) : <Empty>No leads in this period.</Empty>}
-            <p style={{ fontSize: "1.05cqw", color: c(INK.ink3) }}>Comments and DMs are sample data: LinkedIn, X and Instagram don&apos;t offer free read access.</p>
           </div>
-          <div>
+          <div className="flex flex-col justify-between" style={{ gap: "2cqw" }}>
             {d.segments.length ? (
               <Table head={["ICP segment", "Leads", "Avg ICP", "SQL rate"]} rows={d.segments.map((s) => [s.label, fmtInt(s.n), String(s.icp), fmtPct(s.sqlRate)])} />
             ) : <Empty>No scored leads in this period.</Empty>}
+            <p style={{ fontSize: "1.05cqw", color: c(INK.ink3) }}>Comments and DMs are sample data: LinkedIn, X and Instagram don&apos;t offer free read access. SQL rate = SQL or customer ÷ leads.</p>
           </div>
         </div>
       );
@@ -192,8 +192,8 @@ function Body({ d, k }: { d: ReportData; k: SlideKey }) {
       const r = d.recommendation?.result;
       if (r) return (
         <div className="flex h-full flex-col justify-between">
-          <p className="font-semibold" style={{ fontSize: "3.4cqw", lineHeight: 1.18, letterSpacing: "-0.02em", maxWidth: "78cqw" }}>{r.next_move}</p>
-          <div className="grid grid-cols-3" style={{ gap: "3cqw", fontSize: "1.45cqw", lineHeight: 1.4 }}>
+          <p className="font-semibold" style={{ fontSize: "3.1cqw", lineHeight: 1.18, letterSpacing: "-0.02em", maxWidth: "78cqw" }}>{r.next_move}</p>
+          <div className="grid grid-cols-3" style={{ gap: "3cqw", fontSize: "1.3cqw", lineHeight: 1.4 }}>
             <div><p style={{ color: c(INK.ink3) }}>Why</p><p style={{ marginTop: "0.5cqw" }}>{r.why}</p></div>
             <div><p style={{ color: c(INK.ink3) }}>Test next</p><p style={{ marginTop: "0.5cqw" }}>{r.what_to_test_next}</p></div>
             <div><p style={{ color: c(INK.ink3) }}>Dial · rule</p><p style={{ marginTop: "0.5cqw" }}>{DIAL[r.dial_changed]} · {d.recommendation?.fired?.rule ?? "no rule"}</p><p style={{ color: c(INK.ink3), marginTop: "0.5cqw" }}>Confidence: {r.confidence}</p></div>
