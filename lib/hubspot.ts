@@ -11,8 +11,9 @@ async function hs<T>(path: string, init?: { method?: string; body?: unknown }): 
     headers: { Authorization: `Bearer ${process.env.HUBSPOT_TOKEN}`, "Content-Type": "application/json" },
     body: init?.body ? JSON.stringify(init.body) : undefined,
   });
-  const j = (await res.json().catch(() => ({}))) as T & { message?: string };
-  if (!res.ok) throw new HubSpotError(`HubSpot ${res.status}: ${j.message ?? res.statusText}`);
+  const j = (await res.json().catch(() => ({}))) as T & { message?: string; errors?: { message: string }[] };
+  // Validation errors carry a readable message per field; prefer it over the JSON-ish summary.
+  if (!res.ok) throw new HubSpotError(`HubSpot ${res.status}: ${j.errors?.[0]?.message ?? j.message ?? res.statusText}`);
   return j;
 }
 

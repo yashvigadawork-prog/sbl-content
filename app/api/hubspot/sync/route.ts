@@ -9,7 +9,7 @@ export const maxDuration = 60;
 
 /** {leadId}: retry sending one live lead to HubSpot. {}: pull every live deal's stage. */
 export async function POST(req: Request) {
-  const p = z.object({ leadId: z.number().int().optional() }).safeParse(await req.json().catch(() => ({})));
+  const p = z.object({ leadId: z.coerce.number().int().optional() }).safeParse(await req.json().catch(() => ({})));
   if (!p.success) return NextResponse.json({ error: "Invalid request", service: "App" }, { status: 400 });
   try {
     if (p.data.leadId) {
