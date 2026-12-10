@@ -1,6 +1,6 @@
 # HANDOFF.md
 
-_Last updated: Stages 0–4 complete, verified on the deployed URL **https://sbl-content.vercel.app** (10 Dec 2026)._
+_Last updated: Stages 0–5 complete (one Stage 5 check needs you, see Next step), verified on the deployed URL **https://sbl-content.vercel.app** (10 Dec 2026)._
 
 ## Status
 - **Stage 0 complete (live):**
@@ -52,19 +52,43 @@ _Last updated: Stages 0–4 complete, verified on the deployed URL **https://sbl
   - **`/leads`:** tabs All / Form / Email reply / Comment / DM with counts; persona chip, ICP bar, stage pill (HubSpot's real label for live leads); a side drawer with a HubSpot deal link (live) or "never sent to HubSpot" (sample). Comment and DM tabs state the API limit.
   - **Live / Sample / All:** `/leads` showed 1 / 60 / 61. The Plan page's historic-ROI bars show "no data" in Live, with a note that totals were scored with the history present when the plan ran.
 
+- **Stage 5 complete (live):**
+  - **`/dashboard`** in funnel order (Reach → Engagement → Leads → Pipeline → Cost-benefit). Every number has an origin badge, its live / sample split and its formula on hover.
+    - Includes CRM leads by source, lead quality by ICP segment, and a cost-benefit table (monthly cost, CPL, cost per SQL, pipeline per $, ROI) with an editable hourly rate.
+    - Checked by hand: email $349/mo and 240% ROI.
+  - **`/campaigns/[id]/results`:** KPI tiles, the original post (its traffic isn't measured; said plainly), clicks and leads by channel, every tracking link with its clicks and a QR code, Buffer stats per social asset, and leads by channel × source.
+  - **Next move** (`/api/recommend`): the four-dials rules plus a cost-per-SQL rule, run in code. Prompt C only words the result.
+    - The card shows the rule that fired and the dial; the dial is always the rule's, never the model's.
+    - All view: "Published but few clicks" on X, so the dial is Messaging.
+    - Live view (1 click): "Not enough data yet", with no AI call.
+  - **`/api/sync`** returns 401 without the secret or with a wrong one. With it, it synced 1 HubSpot deal and stored Buffer's metrics (Reactions, Comments) for a test LinkedIn post scheduled 2 days ahead. That post was then removed from Buffer.
+  - **`/api/ingest/email`** accepts the exact Apps Script payload:
+    - a test reply with ref `SBL-0IPYJ4r` created an `email_reply` lead (Persona A, ICP 90) and a HubSpot deal;
+    - the same `messageId` sent again returned `duplicate`.
+  - **Every page re-fetches every 60s** while visible and runs the sync, at most once a minute. The top-bar time moved 18:06 → 18:08 without a reload.
+
 ## Not done / known issues
 - **Buffer free plan: no LinkedIn first comment.** Buffer rejects it ("LinkedIn first comment requires a paid plan"). The app retries once with the link at the end of the post and says so in the calendar panel. **Deviation** from the ACCEPTANCE wording "with a first comment".
 - **Instagram (short video)** goes out as a Story with the 9:16 cover image, because the MP4 is only rendered locally (Stage 7). Not tested live yet.
 - **Emails aren't auto-sent at their calendar time.** The calendar time is the plan; "Send now" sends it. Vercel Hobby has no fine-grained cron.
-- **Apps Script not installed yet.** It's needed in Stage 5.
+- **Apps Script not installed yet.** The endpoint is tested with the script's exact payload. The real Gmail round trip (reply from another inbox → script → lead) needs you to install the script, using the steps under Next step. That's the one Stage 5 box not yet ticked by a real reply.
+- **Test data in HubSpot:** two test contacts and deals: "Test Lead (demo)" (form) and "Reply Tester (demo)" (email reply).
 - **Groq sign-up fails** (console.groq.com shows "Something went wrong"). The fallback is Gemini Flash-Lite on `GEMINI_API_KEY_2`, which has its own quota.
 - **Vercel env vars are set for Production only.** Preview deployments won't have keys, which is fine for the demo. `NEXT_PUBLIC_BASE_URL` isn't set on Vercel; `baseUrl()` falls back to `VERCEL_PROJECT_PRODUCTION_URL`.
 - **Neon cold starts:** `lib/db.ts` retries once on connection errors.
 - **Generated text can include invented anecdotes.** The number check catches numbers, not stories, so read before approving.
 - **SEO length:** the asset often lands just under 700 words. The check shows it; fix it with Edit or Regenerate.
-- No mobile nav below the `lg` breakpoint (1024px). Calendar, Results, Dashboard, Leads and Reports are placeholders until their stages.
+- No mobile nav below the `lg` breakpoint (1024px). Reports is a placeholder until Stage 6.
 
 ## Assumptions made
+- **Email-reply dedupe** is stored in `app_state` as `email_msg:<messageId>`; the `leads` table has no message-id column. A reply whose `Ref:` code isn't in `links` is acknowledged and skipped.
+- **Live funnel:** posts are published, scheduled or sent assets; clicks come from `clicks`; leads, SQLs and customers come from `leads` (stage from HubSpot). Revenue = customers × $1,188. Live impressions only come from Buffer stats, so they're 0 until a post is sent.
+- **Sample assets:** the sample campaign's assets count as sample, even though `assets` has no origin column.
+- **Next move:** stored per view (Live / Sample / All) and per campaign in `app_state`. It's computed only when someone clicks; the 60-second refresh doesn't spend AI calls.
+- **Cost-benefit rule:** fires when the most expensive channel's cost per SQL is at least 2× the cheapest one's.
+- **Rule order:** Messaging, then Value prop, then Channel, then ICP ("cheapest first").
+- **"Leads that never activate":** 5 or more leads in a channel and none at SQL.
+- **The 60-second refresh runs the full sync** (throttled server-side to once a minute), so the sync time visibly updates in the demo. The Apps Script still runs it every 15 minutes when no one has the app open.
 - **Lead scoring prompt:** prompts.md has none, so `lib/leads.ts` uses a short prompt built on icp.md only: persona A–E, an ICP score from 0–100, and a reason. Little information means a low score; it doesn't guess company size.
 - **channel_costs stay on Clear:** they're benchmark estimates with sources, and the table has no `origin` column. Load rewrites them.
 - **Sample campaign** is tracked in `app_state.sample_campaign` (campaigns have no `origin` column). Its link codes are fixed (`smp0m`, `smp0i`, …).
@@ -94,9 +118,16 @@ _Last updated: Stages 0–4 complete, verified on the deployed URL **https://sbl
 - **Sent emails** sit on the calendar on the day they were sent.
 
 ## Next step
-1. Optional: in HubSpot, open Deals to see "SBL.so | linkedin | Test Lead (demo)". Delete it after the demo if you like.
-2. Paste into Claude Code:
-   > Read CLAUDE.md, PROMPT.md and HANDOFF.md. Stages 0–4 are done on https://sbl-content.vercel.app. Start Stage 5 (Measure: results page, dashboard, /api/sync, email-reply ingest via Apps Script) and verify it on the live URL.
+1. **Install the Gmail reply script** (5 minutes, in the Gmail account the app sends from):
+   1. Open https://script.google.com and choose **New project**. Delete the sample code, then paste in all of `scripts/apps-script.gs`.
+   2. Click the **gear icon (Project Settings)**, scroll to **Script properties**, then **Add script property** twice:
+      - `APP_URL` = `https://sbl-content.vercel.app`
+      - `SYNC_SECRET` = the `SYNC_SECRET` value from your `.env.local`
+   3. Back in the editor, pick `syncReplies` in the function menu, click **Run**, and approve the Gmail permission prompt. Google warns the app is unverified: click **Advanced**, then **Go to project**.
+   4. Click the **clock icon (Triggers)**, then **Add trigger**: function `syncReplies`, **Time-driven**, **Minutes timer**, **Every 15 minutes**. Save.
+2. **Test it:** from a different email account, reply to the "Programming LinkedIn Messages" newsletter in your inbox, and keep the "Ref: SBL-…" line in the quoted text. Run `syncReplies` again. The reply appears on `/leads` under Email reply, with a HubSpot deal.
+3. Paste into Claude Code:
+   > Read CLAUDE.md, PROMPT.md and HANDOFF.md. Stages 0–5 are done on https://sbl-content.vercel.app. Start Stage 6 (Report: report deck page with print-to-PDF, .pptx export, stakeholder email) and verify it on the live URL.
 
 ## Setup on a new laptop
 ```
@@ -111,7 +142,7 @@ npm run dev                   # http://localhost:3000
 - **Deployed URL:** https://sbl-content.vercel.app (Vercel project `sbl-content`; every push to `main` deploys).
 - **Vercel env vars:** Project → Settings → Environment Variables. Paste the whole `.env.local` into the Key box; it splits into rows by itself.
 
-## Files changed (Stages 1–4)
+## Files changed (Stages 1–5)
 - **Stage 1:** `app/api/{ideas,analyse,plan,campaigns/[id]}`, `app/campaigns/**`, `components/{create,plan}`, `lib/{personas,http,extract,trends,scoring,verbatim,queries,ui-options,api-client}.ts`.
 - **Stage 2:**
   - Routes: `app/api/{generate,assets/[id],assets/approve-all,og/[template],media/image,media/p/[file]}`, `app/campaigns/[id]/content/page.tsx`.
@@ -119,6 +150,7 @@ npm run dev                   # http://localhost:3000
   - Lib: `lib/{assets,approve,checks,email,pollinations}.ts`.
 - **Stage 3:** `app/r/[code]/route.ts`, `app/api/schedule/route.ts`, `app/api/email/send/route.ts`, `app/campaigns/[id]/calendar/page.tsx`, `components/calendar/CalendarBoard.tsx`, `lib/buffer.ts`. Also `lib/integrations.ts` (Groq shows optional).
 - **Stage 4:** `middleware.ts`, `app/l/[campaignId]/page.tsx`, `app/api/{leads,hubspot/sync,seed-sample}`, `app/leads/page.tsx`, `components/leads/{LeadForm,LeadsBoard,SampleDataControl}.tsx`, `lib/{hubspot,leads}.ts`, `lib/sample/seed.ts`. Also `components/shell/AppShell.tsx` (public pages skip the shell) and `app/campaigns/[id]/plan/page.tsx` (Live filter).
+- **Stage 5:** `lib/{metrics,recommend,sync}.ts`, `lib/buffer.ts` (`postStats`), `lib/leads.ts` (`createLiveLead`), `app/api/{sync,ingest/email,recommend}`, `app/actions/sync.ts`, `app/dashboard/page.tsx`, `app/campaigns/[id]/results/page.tsx`, `components/measure/{NextMove,ChannelBars,CostBenefit,AutoRefresh}.tsx`. Also `AppShell` (auto refresh), `api/hubspot/sync` (now runs the full sync) and `api/schedule` (unschedule clears stats).
 - **Also edited:** `lib/db.ts` (retry), `tsconfig.json` (excludes `scripts`), `.env.example` (Gemini model).
 
 ## Demo notes
@@ -138,4 +170,9 @@ npm run dev                   # http://localhost:3000
   2. Open `/leads`: the row appears with its persona and ICP score.
   3. Open the drawer, then "Open the deal in HubSpot".
   4. Flip Live / Sample / All in the top bar and watch the counts change.
+- **Measure demo:**
+  1. Open the Dashboard on All and click "Get the next move" (about 10s). Point at the "Rule fired" and "Dial changed" lines.
+  2. Flip to Live: "Not enough data yet". Flip back.
+  3. Hover the Cost-benefit columns for the formulas, and change the hourly rate to show the costs recalculate.
+  4. Open a campaign's Results and scan a QR code with a phone: the click shows on the next refresh, within 60s.
 
