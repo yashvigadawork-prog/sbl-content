@@ -163,6 +163,7 @@ cd sbl-content && npm install
 cp .env.example .env.local   # fill values (ask Yashvi privately)
 node --env-file=.env.local scripts/run-schema.mjs   # safe to re-run
 npm run dev                   # http://localhost:3000
+npm run video                 # optional: renders the newest short video to out/*.mp4
 ```
 - **Env var names:** DATABASE_URL, NEXT_PUBLIC_BASE_URL, GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY, GROQ_MODEL, BUFFER_API_KEY, GMAIL_USER, GMAIL_APP_PASSWORD, TEST_EMAIL_TO, STAKEHOLDER_EMAIL_TO, HUBSPOT_TOKEN, SYNC_SECRET, and optionally BLUESKY_HANDLE, BLUESKY_APP_PASSWORD, POLLINATIONS_TOKEN.
 - **Self-checks:** `node --experimental-strip-types scripts/check-checks.ts` and `scripts/check-scoring.ts`.
