@@ -149,6 +149,17 @@ export function generateJSON<T>(
       }
     }
 
+    // Last resort when Groq is unavailable: Gemini's smaller model has its own free-tier quota (separate from GEMINI_MODEL's).
+    const liteModel = process.env.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite';
+    if (process.env.GEMINI_API_KEY && liteModel !== geminiModel) {
+      try {
+        const data = await callValidated(geminiCaller(opts.system, temperature, liteModel), opts);
+        return { data, provider: 'gemini' as const, model: liteModel };
+      } catch (e) {
+        errors.push(`gemini fallback (${liteModel}): ${errMsg(e)}`);
+      }
+    }
+
     const details = `[${opts.label}] ${errors.join(' | ')}`;
     console.error('LLM unavailable', details);
     throw new LLMUnavailableError(details);

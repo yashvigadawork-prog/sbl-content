@@ -28,8 +28,9 @@ Everything below was run end to end on `next start` with the real `.env.local`. 
 
 ## Not done / known issues
 - **Not deployed:** no Vercel project exists yet, so every stage's boxes are unchecked until the import.
-- **Groq key missing**, so there's no fallback if Gemini rate-limits during the demo.
-- **HUBSPOT_TOKEN missing.** Needed for Stage 4.
+- **Groq sign-up fails** (console.groq.com shows "Something went wrong"). The backup is now Gemini Flash-Lite, which has its own free quota: `/api/llm-test?force=groq` → `gemini-3.5-flash-lite` OK. Groq is still tried first whenever `GROQ_API_KEY` is set.
+- **Pollinations without a key** allows 1 image per 45 seconds per IP. Vercel's IP is shared, so set `POLLINATIONS_TOKEN` before the demo.
+- **HUBSPOT_TOKEN missing.** Needed for Stage 4. Since 28 Sep 2026 HubSpot no longer lets new accounts create private apps; use a **Service Key** instead (Settings → Integrations → Service Keys). It works as the same Bearer token.
 - **Neon cold starts:** connections sometimes time out after a long LLM call. `lib/db.ts` now retries once on connection errors. If you see "Database error … fetch failed", retry.
 - **Generated text can include invented anecdotes** ("I watched an agency owner…"). The number check catches numbers, not stories, so read before approving.
 - The SEO asset often lands just outside its length checks (for example 696 words or a 139-character meta). The checks show this honestly; fix it with Edit or Regenerate.
@@ -45,6 +46,8 @@ Everything below was run end to end on `next start` with the real `.env.local`. 
 - **Node 22+:** Vercel rejects Node 20 since 1 Oct 2026.
 - **Deploys:** via the GitHub → Vercel import, not the CLI.
 - **Gemini model:** `gemini-3.5-flash`, picked from the key's own model list.
+- **LLM fallback order:** Gemini → (429: wait 10s, retry) → Groq if a key is set → `GEMINI_FALLBACK_MODEL` (default `gemini-3.5-flash-lite`). This replaces the pack's Groq-only fallback because Groq sign-up is failing.
+- **Pollinations:** with `POLLINATIONS_TOKEN` (an `sk_` key from enter.pollinations.ai) the app uses `gen.pollinations.ai` with a Bearer header (its current API), falling back to the anonymous endpoint. Stored image URLs never contain the key.
 - **Media URLs are stored as paths** (`/api/og/...`), so they survive a host change. `absoluteUrl()` in `lib/links.ts` adds the host for Buffer.
 - **Unsubscribe:** the send footer (`lib/email.ts`) always adds `Ref: SBL-<code> · Unsubscribe…`, so the check passes even when the body lacks the line.
 - **Bulk approve** skips any draft with a failing check or an unverified number. Single Approve is always allowed after you've read the flags.
@@ -53,7 +56,7 @@ Everything below was run end to end on `next start` with the real `.env.local`. 
 - **Inspired campaigns** have no `source_url`. Their source text is the idea's title, angle and source links.
 
 ## Next step
-1. Add `GROQ_API_KEY` and `HUBSPOT_TOKEN` to `.env.local`.
+1. Add `HUBSPOT_TOKEN` (a HubSpot Service Key) and `POLLINATIONS_TOKEN` (an `sk_` key) to `.env.local`. `GROQ_API_KEY` is optional now.
 2. On vercel.com: **Add New → Project → Import `yashvigadawork-prog/sbl-content`**, then paste every `.env.local` variable into Environment Variables, with `NEXT_PUBLIC_BASE_URL` = the Vercel URL. Change `GEMINI_MODEL` to `gemini-3.5-flash` there too. Deploy.
 3. Paste into Claude Code:
    > Read CLAUDE.md, PROMPT.md and HANDOFF.md. The Vercel project is imported at <URL>. Verify the Stage 0–2 boxes in ACCEPTANCE.md on that URL, then start Stage 3 (calendar, Buffer scheduling, Gmail send, /r/ redirect).
