@@ -65,8 +65,11 @@ export async function recommend(filter: OriginFilter, origins: Origin[], campaig
   if (stats.totalClicks < MIN_CLICKS) {
     rec = { ...base, result: null, notEnoughData: true };
   } else {
-    const { data } = await generateJSON({ label: "recommend", schema: RecommendSchema, ...recommendPrompt({ stats, ruleFindings: findings }) });
-    rec = { ...base, notEnoughData: false, result: data };
+    // One dial at a time: the cheapest finding is the one to act on; the others are context.
+    const ruleFindings = { act_on: base.fired, other_findings: findings.slice(1) };
+    const { data } = await generateJSON({ label: "recommend", schema: RecommendSchema, ...recommendPrompt({ stats, ruleFindings }) });
+    // The dial is decided by the rule in code, never by the model.
+    rec = { ...base, notEnoughData: false, result: { ...data, dial_changed: base.fired?.dial ?? "none" } };
   }
   await setState(recommendKey(filter, campaignId), rec);
   return rec;
