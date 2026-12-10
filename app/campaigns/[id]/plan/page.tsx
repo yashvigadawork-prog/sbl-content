@@ -1,5 +1,6 @@
 import { Quote } from "lucide-react";
 import { getCampaign, getScores } from "@/lib/queries";
+import { getOriginFilter } from "@/lib/state";
 import { Card, EmptyState } from "@/components/ui";
 import { PlanBoard, type PlanScore } from "@/components/plan/PlanBoard";
 import { RunPlan } from "@/components/plan/RunPlan";
@@ -28,6 +29,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
   const campaign = (await getCampaign(id))!;
   const a = (campaign.analysis ?? null) as Analysis | null;
   const scores = await getScores(id);
+  const liveOnly = (await getOriginFilter()) === "live";
 
   if (!a) {
     return <RunPlan campaignId={id} needsAnalysis />;
@@ -73,15 +75,20 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
       {scores.length === 0 ? (
         <RunPlan campaignId={id} />
       ) : (
+        <>
+        {liveOnly && (
+          <p className="text-[13.5px] text-ink-2">Live view: channel history is sample-only, so historic ROI shows no live data. Totals and tiers were scored when the plan ran, with the history present then; switch to All to see it.</p>
+        )}
         <PlanBoard
           campaignId={id}
           initialEffort={campaign.effort_tier as EffortTier}
           scores={scores.map((s) => ({
             channel: s.channel, icp_fit: s.icp_fit, historic_roi: s.historic_roi, industry_gap: s.industry_gap, trend: s.trend,
             competitor: s.competitor, cost: s.cost, total: s.total, tier: s.tier, reason: s.reason,
-            noData: noDataFor(a.plan_meta, s.channel),
+            noData: { ...noDataFor(a.plan_meta, s.channel), ...(liveOnly ? { historic_roi: true } : {}) },
           }))}
         />
+        </>
       )}
       {scores.length === 0 && !a && <EmptyState title="No plan yet" />}
     </div>
