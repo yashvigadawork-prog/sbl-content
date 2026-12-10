@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { sql } from "@/lib/db";
-import { pushLeadToHubSpot, syncHubSpotStages } from "@/lib/leads";
-import { setState } from "@/lib/state";
+import { pushLeadToHubSpot } from "@/lib/leads";
+import { runSync } from "@/lib/sync";
 import type { Lead } from "@/types";
 
 export const maxDuration = 60;
@@ -19,9 +19,10 @@ export async function POST(req: Request) {
       const [c] = lead.campaign_id ? await sql`select title from campaigns where id = ${lead.campaign_id}` : [];
       return NextResponse.json({ ok: true, ...(await pushLeadToHubSpot(lead, (c?.title as string) ?? null)) });
     }
-    const r = await syncHubSpotStages();
-    await setState("last_sync", { hubspot: r });
-    return NextResponse.json({ ok: r.errors.length === 0, ...r });
+    // Same sync the Apps Script runs, started from the Leads page button.
+    const r = await runSync();
+    const errors = [...r.hubspot.errors, ...r.buffer.errors];
+    return NextResponse.json({ ok: errors.length === 0, synced: r.hubspot.synced, errors, buffer: r.buffer });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : String(e), service: "HubSpot" }, { status: 502 });
   }

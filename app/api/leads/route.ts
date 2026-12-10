@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { sql } from "@/lib/db";
 import { getCampaign } from "@/lib/queries";
-import { pushLeadToHubSpot, scoreLead } from "@/lib/leads";
-import type { Lead } from "@/types";
+import { createLiveLead } from "@/lib/leads";
 
 export const maxDuration = 60;
 
@@ -27,24 +26,9 @@ export async function POST(req: Request) {
 
   // The tracking code ties the lead to the asset and channel that brought it in.
   const [link] = b.code ? await sql`select asset_id, channel from links where code = ${b.code} and campaign_id = ${c.id}` : [];
-  const [row] = await sql`insert into leads (campaign_id, asset_id, code, channel, source_type, name, email, company, message, origin)
-    values (${c.id}, ${link?.asset_id ?? null}, ${link ? b.code : null}, ${link?.channel ?? null}, 'form', ${b.name}, ${b.email}, ${b.company ?? null}, ${b.message ?? null}, 'live')
-    returning *`;
-  let lead = row as unknown as Lead;
-
-  const result: { ok: true; leadId: number; persona?: string; icp_score?: number; scoreError?: string; hubspot?: { contactId: string; dealId: string }; hubspotError?: string } = { ok: true, leadId: lead.id };
-  try {
-    const s = await scoreLead({ ...b, campaignPersona: c.persona });
-    await sql`update leads set persona = ${s.persona}, icp_score = ${s.icp_score} where id = ${lead.id}`;
-    lead = { ...lead, persona: s.persona, icp_score: s.icp_score };
-    Object.assign(result, { persona: s.persona, icp_score: s.icp_score });
-  } catch (e) {
-    result.scoreError = e instanceof Error ? e.message : String(e);
-  }
-  try {
-    result.hubspot = await pushLeadToHubSpot(lead, c.title);
-  } catch (e) {
-    result.hubspotError = e instanceof Error ? e.message : String(e);
-  }
+  const result = await createLiveLead({
+    campaign: c, code: link ? b.code! : null, assetId: (link?.asset_id as string) ?? null, channel: (link?.channel as string) ?? null,
+    source: "form", name: b.name, email: b.email, company: b.company, message: b.message,
+  });
   return NextResponse.json(result);
 }

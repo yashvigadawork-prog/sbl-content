@@ -120,3 +120,12 @@ export async function deletePost(postId: string) {
     "mutation($input: DeletePostInput!) { deletePost(input: $input) { __typename ... on VoidMutationError { message } } }", { input: { id: postId } });
   if (d.deletePost.__typename !== "DeletePostSuccess") throw new BufferError(d.deletePost.message ?? "Buffer did not confirm the delete");
 }
+
+export type BufferPostStats = { status: string; sentAt: string | null; externalLink: string | null; metrics: { name: string; value: number; unit: string | null; description: string | null }[]; metricsUpdatedAt: string | null };
+
+/** Post status + whatever metrics Buffer returns (an empty list until the post is sent and Buffer has pulled stats). */
+export async function postStats(postId: string): Promise<BufferPostStats> {
+  const d = await gql<{ post: BufferPostStats }>(
+    "query($id: PostId!) { post(input: { id: $id }) { status sentAt externalLink metricsUpdatedAt metrics { name value unit description } } }", { id: postId });
+  return { ...d.post, metrics: d.post.metrics ?? [] };
+}

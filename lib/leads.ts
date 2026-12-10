@@ -58,3 +58,31 @@ export async function syncHubSpotStages() {
   await setState("hubspot_deal_stages", stages);
   return { synced: rows.length - errors.length, errors };
 }
+
+export type LiveLeadResult = { ok: true; leadId: number; persona?: string; icp_score?: number; scoreError?: string; hubspot?: { contactId: string; dealId: string }; hubspotError?: string };
+
+/** Shared by the lead form and email-reply ingest: insert a live lead → persona + ICP score → HubSpot. Each failure is reported, never hidden. */
+export async function createLiveLead(l: {
+  campaign: { id: string; title: string | null; persona: string | null }; code: string | null; assetId: string | null; channel: string | null;
+  source: "form" | "email_reply"; name: string | null; email: string; company?: string | null; message?: string | null; createdAt?: string;
+}): Promise<LiveLeadResult> {
+  const [row] = await sql`insert into leads (campaign_id, asset_id, code, channel, source_type, name, email, company, message, origin, created_at)
+    values (${l.campaign.id}, ${l.assetId}, ${l.code}, ${l.channel}, ${l.source}, ${l.name}, ${l.email}, ${l.company ?? null}, ${l.message ?? null}, 'live', ${l.createdAt ?? new Date().toISOString()})
+    returning *`;
+  let lead = row as unknown as Lead;
+  const result: LiveLeadResult = { ok: true, leadId: lead.id };
+  try {
+    const s = await scoreLead({ name: l.name, email: l.email, company: l.company, message: l.message, campaignPersona: l.campaign.persona });
+    await sql`update leads set persona = ${s.persona}, icp_score = ${s.icp_score} where id = ${lead.id}`;
+    lead = { ...lead, persona: s.persona, icp_score: s.icp_score };
+    Object.assign(result, { persona: s.persona, icp_score: s.icp_score });
+  } catch (e) {
+    result.scoreError = e instanceof Error ? e.message : String(e);
+  }
+  try {
+    result.hubspot = await pushLeadToHubSpot(lead, l.campaign.title);
+  } catch (e) {
+    result.hubspotError = e instanceof Error ? e.message : String(e);
+  }
+  return result;
+}
