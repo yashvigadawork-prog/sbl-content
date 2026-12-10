@@ -4,7 +4,14 @@ import { z } from 'zod';
 export class LLMUnavailableError extends Error {
   details: string;
   constructor(details: string) {
-    super('AI is rate-limited, try again in a minute');
+    // Say what actually failed: a missing key is a setup problem, not a rate limit.
+    super(
+      /GEMINI_API_KEY not set/.test(details)
+        ? 'AI is not configured: GEMINI_API_KEY is missing on this server'
+        : /429|RESOURCE_EXHAUSTED|rate/i.test(details)
+          ? 'AI is rate-limited, try again in a minute'
+          : 'AI is unavailable right now (see details)',
+    );
     this.name = 'LLMUnavailableError';
     this.details = details;
   }
