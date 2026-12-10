@@ -1,6 +1,6 @@
 # HANDOFF.md
 
-_Last updated: Stages 0–5 complete (one Stage 5 check needs you, see Next step), verified on the deployed URL **https://sbl-content.vercel.app** (10 Dec 2026)._
+_Last updated: Stages 0–6 complete (one Stage 5 check needs you, see Next step), verified on the deployed URL **https://sbl-content.vercel.app** (10 Dec 2026)._
 
 ## Status
 - **Stage 0 complete (live):**
@@ -67,6 +67,14 @@ _Last updated: Stages 0–5 complete (one Stage 5 check needs you, see Next step
     - the same `messageId` sent again returned `duplicate`.
   - **Every page re-fetches every 60s** while visible and runs the sync, at most once a minute. The top-bar time moved 18:06 → 18:08 without a reload.
 
+- **Stage 6 complete (live):**
+  - **`/reports` builder:** audience (Shubham / Marketing team), From/To dates, campaign, Live/Sample/All (shares the top-bar cookie), and six section checkboxes. Every change rebuilds the deck from our tables through the URL, so a report link can be shared.
+    - Turning off Cost-benefit took the deck from 7 to 6 slides. Switching to Marketing team swapped the Summary KPIs and added the "Top tracking links" slide.
+  - **16:9 deck:** ←/→, PageUp/PageDown, Space, Home and End move between slides, with an animated transition (reduced-motion aware), progress dots and a Present (full-screen) button. Every slide's footer has the origin badge (dashed for sample), the period, the campaign and n / total.
+  - **Print / save as PDF:** Chrome's print of the live page gave 8 pages at 960 × 540 pt (13.33 × 7.5 in), one slide per page, with the app's sidebar and top bar hidden.
+  - **Download .pptx** (`/api/report/pptx`): native PowerPoint text and tables mirroring the deck. The live file is a valid 8-slide .pptx, and macOS Quick Look opens it.
+  - **Email stakeholders** (`/api/report/email`): an HTML + plain-text summary following the same section toggles, with a "Open the full deck" link. It goes to `STAKEHOLDER_EMAIL_TO` only (fixed on the server; no recipient input). From the live site, Gmail accepted "SBL.so distribution report · 12 Sept 2026 – 10 Dec 2026". Each send is saved in `reports(config)`. The "Stakeholder email" tab previews the exact email.
+
 ## Not done / known issues
 - **Buffer free plan: no LinkedIn first comment.** Buffer rejects it ("LinkedIn first comment requires a paid plan"). The app retries once with the link at the end of the post and says so in the calendar panel. **Deviation** from the ACCEPTANCE wording "with a first comment".
 - **Instagram (short video)** goes out as a Story with the 9:16 cover image, because the MP4 is only rendered locally (Stage 7). Not tested live yet.
@@ -78,9 +86,18 @@ _Last updated: Stages 0–5 complete (one Stage 5 check needs you, see Next step
 - **Neon cold starts:** `lib/db.ts` retries once on connection errors.
 - **Generated text can include invented anecdotes.** The number check catches numbers, not stories, so read before approving.
 - **SEO length:** the asset often lands just under 700 words. The check shows it; fix it with Edit or Regenerate.
-- No mobile nav below the `lg` breakpoint (1024px). Reports is a placeholder until Stage 6.
+- No mobile nav below the `lg` breakpoint (1024px).
+- **Test stakeholder email:** one report email was sent to `STAKEHOLDER_EMAIL_TO` while verifying Stage 6.
+- **Video (Stage 7, stretch)** not started.
 
 ## Assumptions made
+- **Reports use no AI.** "What we learned" lines are computed in code from the same numbers (best and worst lead rate, cheapest and dearest cost per SQL, best ICP segment) plus the rules that fired. "Next steps" shows the stored Next move for that view, or "Not enough data yet".
+- **Report period:** from/to are IST calendar days; the default is the last 90 days. Cost-benefit scales monthly benchmark costs to the period (× days ÷ 30) only for cost per lead/SQL; the table shows monthly cost.
+- **Sample history** (the 540 history rows) is included only when no single campaign is picked, because it isn't tied to a campaign.
+- **Marketing-team audience** gets channel-level KPIs (clicks, CTR, leads, lead rate) and an extra "Top tracking links" slide; Shubham gets leads, SQLs, pipeline and cost per SQL.
+- **The deck is always light,** even in dark mode, so prints, PDFs and the projector match.
+- **.pptx is built on the server:** pptxgenjs doesn't bundle for the browser.
+- **`reports` rows** are written when a report is emailed (config + Gmail message id), not on every view.
 - **Email-reply dedupe** is stored in `app_state` as `email_msg:<messageId>`; the `leads` table has no message-id column. A reply whose `Ref:` code isn't in `links` is acknowledged and skipped.
 - **Live funnel:** posts are published, scheduled or sent assets; clicks come from `clicks`; leads, SQLs and customers come from `leads` (stage from HubSpot). Revenue = customers × $1,188. Live impressions only come from Buffer stats, so they're 0 until a post is sent.
 - **Sample assets:** the sample campaign's assets count as sample, even though `assets` has no origin column.
@@ -126,8 +143,8 @@ _Last updated: Stages 0–5 complete (one Stage 5 check needs you, see Next step
    3. Back in the editor, pick `syncReplies` in the function menu, click **Run**, and approve the Gmail permission prompt. Google warns the app is unverified: click **Advanced**, then **Go to project**.
    4. Click the **clock icon (Triggers)**, then **Add trigger**: function `syncReplies`, **Time-driven**, **Minutes timer**, **Every 15 minutes**. Save.
 2. **Test it:** from a different email account, reply to the "Programming LinkedIn Messages" newsletter in your inbox, and keep the "Ref: SBL-…" line in the quoted text. Run `syncReplies` again. The reply appears on `/leads` under Email reply, with a HubSpot deal.
-3. Paste into Claude Code:
-   > Read CLAUDE.md, PROMPT.md and HANDOFF.md. Stages 0–5 are done on https://sbl-content.vercel.app. Start Stage 6 (Report: report deck page with print-to-PDF, .pptx export, stakeholder email) and verify it on the live URL.
+3. **Optional Stage 7 (stretch: rendered short video).** Only if there's time before the demo. Paste into Claude Code:
+   > Read CLAUDE.md, PROMPT.md and HANDOFF.md. Stages 0–6 are done on https://sbl-content.vercel.app. Start Stage 7 (stretch: Remotion short video from the storyboard) and verify it on the live URL.
 
 ## Setup on a new laptop
 ```
@@ -142,7 +159,7 @@ npm run dev                   # http://localhost:3000
 - **Deployed URL:** https://sbl-content.vercel.app (Vercel project `sbl-content`; every push to `main` deploys).
 - **Vercel env vars:** Project → Settings → Environment Variables. Paste the whole `.env.local` into the Key box; it splits into rows by itself.
 
-## Files changed (Stages 1–5)
+## Files changed (Stages 1–6)
 - **Stage 1:** `app/api/{ideas,analyse,plan,campaigns/[id]}`, `app/campaigns/**`, `components/{create,plan}`, `lib/{personas,http,extract,trends,scoring,verbatim,queries,ui-options,api-client}.ts`.
 - **Stage 2:**
   - Routes: `app/api/{generate,assets/[id],assets/approve-all,og/[template],media/image,media/p/[file]}`, `app/campaigns/[id]/content/page.tsx`.
@@ -151,6 +168,7 @@ npm run dev                   # http://localhost:3000
 - **Stage 3:** `app/r/[code]/route.ts`, `app/api/schedule/route.ts`, `app/api/email/send/route.ts`, `app/campaigns/[id]/calendar/page.tsx`, `components/calendar/CalendarBoard.tsx`, `lib/buffer.ts`. Also `lib/integrations.ts` (Groq shows optional).
 - **Stage 4:** `middleware.ts`, `app/l/[campaignId]/page.tsx`, `app/api/{leads,hubspot/sync,seed-sample}`, `app/leads/page.tsx`, `components/leads/{LeadForm,LeadsBoard,SampleDataControl}.tsx`, `lib/{hubspot,leads}.ts`, `lib/sample/seed.ts`. Also `components/shell/AppShell.tsx` (public pages skip the shell) and `app/campaigns/[id]/plan/page.tsx` (Live filter).
 - **Stage 5:** `lib/{metrics,recommend,sync}.ts`, `lib/buffer.ts` (`postStats`), `lib/leads.ts` (`createLiveLead`), `app/api/{sync,ingest/email,recommend}`, `app/actions/sync.ts`, `app/dashboard/page.tsx`, `app/campaigns/[id]/results/page.tsx`, `components/measure/{NextMove,ChannelBars,CostBenefit,AutoRefresh}.tsx`. Also `AppShell` (auto refresh), `api/hubspot/sync` (now runs the full sync) and `api/schedule` (unschedule clears stats).
+- **Stage 6:** `app/reports/page.tsx`, `app/api/report/{email,pptx}/route.ts`, `components/report/{Builder,Deck,Slides}.tsx`, `lib/report/{config,data,slides,pptx,email}.ts`, `lib/mail.ts` (shared Gmail sender; `api/email/send` now uses it), `lib/metrics.ts` (date range + campaign filter). Also `components/shell/{Sidebar,TopBar}.tsx` (hidden when printing) and `package.json` (pptxgenjs).
 - **Also edited:** `lib/db.ts` (retry), `tsconfig.json` (excludes `scripts`), `.env.example` (Gemini model).
 
 ## Demo notes
@@ -175,4 +193,8 @@ npm run dev                   # http://localhost:3000
   2. Flip to Live: "Not enough data yet". Flip back.
   3. Hover the Cost-benefit columns for the formulas, and change the hourly rate to show the costs recalculate.
   4. Open a campaign's Results and scan a QR code with a phone: the click shows on the next refresh, within 60s.
-
+- **Report demo:**
+  1. Open Reports on All. Use ← → to walk the deck, or click Present for full screen.
+  2. Untick Cost-benefit: that slide disappears. Switch to Marketing team: the KPIs change and the Top links slide appears.
+  3. Print / save as PDF (choose "Save as PDF"; margins are already none) and Download .pptx; open both.
+  4. Open the "Stakeholder email" tab to preview, then Email stakeholders and show it in the stakeholder inbox.
