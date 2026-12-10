@@ -45,11 +45,11 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const short = (s: string, n = 300) => (s.length > n ? `${s.slice(0, n)}…` : s);
 const errMsg = (e: unknown) => short(e instanceof Error ? e.message : String(e));
 
-let gemini: GoogleGenAI | null = null;
+const geminiClients = new Map<string, GoogleGenAI>();
 
-function geminiCaller(system: string, temperature: number, model: string): CallFn {
-  gemini ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-  const ai = gemini;
+function geminiCaller(system: string, temperature: number, model: string, apiKey = process.env.GEMINI_API_KEY!): CallFn {
+  if (!geminiClients.has(apiKey)) geminiClients.set(apiKey, new GoogleGenAI({ apiKey }));
+  const ai = geminiClients.get(apiKey)!;
   const once: CallFn = async (user) => {
     const res = await ai.models.generateContent({
       model,
@@ -156,11 +156,12 @@ export function generateJSON<T>(
       }
     }
 
-    // Last resort when Groq is unavailable: Gemini's smaller model has its own free-tier quota (separate from GEMINI_MODEL's).
+    // Last resort when Groq is unavailable: Gemini's smaller model, on GEMINI_API_KEY_2 if set, has its own free-tier quota.
     const liteModel = process.env.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite';
     if (process.env.GEMINI_API_KEY && liteModel !== geminiModel) {
       try {
-        const data = await callValidated(geminiCaller(opts.system, temperature, liteModel), opts);
+        // A second key (another Google project) has its own quota; prefer it for the fallback.
+        const data = await callValidated(geminiCaller(opts.system, temperature, liteModel, process.env.GEMINI_API_KEY_2 || process.env.GEMINI_API_KEY), opts);
         return { data, provider: 'gemini' as const, model: liteModel };
       } catch (e) {
         errors.push(`gemini fallback (${liteModel}): ${errMsg(e)}`);

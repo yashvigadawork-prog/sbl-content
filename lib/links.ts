@@ -5,7 +5,9 @@ import type { AnalyticsChannel } from "@/types";
 export type LinkPosition = "main_cta" | "inline_1" | "ps";
 
 export function baseUrl() {
-  return (process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  // Falls back to the production domain Vercel provides, so a missing NEXT_PUBLIC_BASE_URL never yields localhost links.
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null;
+  return (process.env.NEXT_PUBLIC_BASE_URL || vercel || "http://localhost:3000").replace(/\/$/, "");
 }
 
 /** 7-char url-safe code; codes are the primary key so collisions just fail the insert. */
