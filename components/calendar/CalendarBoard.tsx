@@ -59,14 +59,18 @@ export function CalendarBoard({ campaignId, assets: initial, recipients }: {
     }
   }
 
-  function drop(day: string) {
-    const id = dragging;
+  const dayAt = (x: number, y: number) =>
+    (document.elementsFromPoint(x, y).find((el) => el instanceof HTMLElement && el.dataset.day) as HTMLElement | undefined)?.dataset.day ?? null;
+
+  function drop(id: string, x: number, y: number) {
     setDragging(null); setOver(null);
-    if (!id) return;
-    const a = assets.find((x) => x.id === id);
+    const day = dayAt(x, y);
+    if (!day) return;
+    const a = assets.find((v) => v.id === id);
     move(id, atIST(day, a?.scheduled_for ? hhmm(a.scheduled_for) : DEFAULT_TIME));
     setSelected(id);
   }
+  const dragProps = { onStart: setDragging, onMove: (x: number, y: number) => setOver(dayAt(x, y)), onDrop: drop };
 
   async function run(label: string, fn: () => Promise<void>) {
     setErr(null); setBusy(label);
@@ -110,7 +114,7 @@ export function CalendarBoard({ campaignId, assets: initial, recipients }: {
             <Card className="p-4">
               <p className="mb-3 text-[13px] font-medium text-ink-2">Approved, not on the calendar yet: drag onto a day</p>
               <div className="flex flex-wrap gap-2">
-                {unplaced.map((a) => <Chip key={a.id} a={a} selected={selected === a.id} flown={flown === a.id} onSelect={setSelected} onDrag={setDragging} />)}
+                {unplaced.map((a) => <Chip key={a.id} a={a} selected={selected === a.id} dragging={dragging === a.id} flown={flown === a.id} onSelect={setSelected} {...dragProps} />)}
               </div>
             </Card>
           )}
@@ -124,9 +128,7 @@ export function CalendarBoard({ campaignId, assets: initial, recipients }: {
                 return (
                   <div
                     key={day}
-                    onDragOver={(e) => { e.preventDefault(); setOver(day); }}
-                    onDragLeave={() => setOver((o) => (o === day ? null : o))}
-                    onDrop={(e) => { e.preventDefault(); drop(day); }}
+                    data-day={day}
                     className={cn("min-h-[360px] rounded-xl border bg-surface p-2 transition-colors duration-150",
                       over === day ? "border-ink-3 bg-surface-2" : "border-line")}
                   >
@@ -134,7 +136,7 @@ export function CalendarBoard({ campaignId, assets: initial, recipients }: {
                       {dayLabel(day)}{today && <span className="ml-1.5 text-[11px] uppercase tracking-wide">today</span>}
                     </div>
                     <div className="space-y-1.5">
-                      {byDay(day).map((a) => <Chip key={a.id} a={a} selected={selected === a.id} flown={flown === a.id} onSelect={setSelected} onDrag={setDragging} showTime />)}
+                      {byDay(day).map((a) => <Chip key={a.id} a={a} selected={selected === a.id} dragging={dragging === a.id} flown={flown === a.id} onSelect={setSelected} {...dragProps} showTime />)}
                     </div>
                   </div>
                 );
@@ -155,18 +157,28 @@ export function CalendarBoard({ campaignId, assets: initial, recipients }: {
   );
 }
 
-function Chip({ a, selected, flown, onSelect, onDrag, showTime }: {
-  a: Asset; selected: boolean; flown: boolean; onSelect: (id: string) => void; onDrag: (id: string | null) => void; showTime?: boolean;
+type XY = { clientX: number; clientY: number };
+const xy = (e: MouseEvent | TouchEvent | PointerEvent): XY => ("changedTouches" in e ? e.changedTouches[0] : e);
+
+/** Pointer drag (mouse, touch, pen); on release the card's layoutId springs it into its new column. */
+function Chip({ a, selected, dragging, flown, onSelect, onStart, onMove, onDrop, showTime }: {
+  a: Asset; selected: boolean; dragging: boolean; flown: boolean; onSelect: (id: string) => void;
+  onStart: (id: string) => void; onMove: (x: number, y: number) => void; onDrop: (id: string, x: number, y: number) => void; showTime?: boolean;
 }) {
   const { color } = channelColor(a.channel);
   const locked = a.status === "sent" || a.status === "published";
   return (
-    <motion.div layout layoutId={a.id} transition={snap} className="relative">
+    <motion.div
+      layout layoutId={a.id} transition={snap}
+      drag={!locked} dragSnapToOrigin dragMomentum={false} dragElastic={1}
+      onDragStart={() => onStart(a.id)}
+      onDrag={(e) => { const p = xy(e); onMove(p.clientX, p.clientY); }}
+      onDragEnd={(e) => { const p = xy(e); onDrop(a.id, p.clientX, p.clientY); }}
+      whileDrag={{ scale: 1.04, zIndex: 50, boxShadow: "0 12px 28px rgb(0 0 0 / 0.25)" }}
+      className={cn("relative rounded-lg", dragging && "pointer-events-none")}
+    >
       <button
         type="button"
-        draggable={!locked}
-        onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; onDrag(a.id); }}
-        onDragEnd={() => onDrag(null)}
         onClick={() => onSelect(a.id)}
         className={cn("w-full min-w-[150px] rounded-lg border border-l-[3px] bg-surface px-2.5 py-2 text-left shadow-1 transition-[border-color,box-shadow] duration-150",
           locked ? "cursor-default" : "cursor-grab active:cursor-grabbing",
