@@ -22,7 +22,7 @@ export function TopBar({ campaigns, origin, lastSync }: {
   }
 
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3 h-auto min-h-16 px-6 py-3 border-b border-line bg-bg/90 backdrop-blur-sm">
+    <header className="print:hidden sticky top-0 z-20 flex flex-wrap items-center gap-3 h-auto min-h-16 px-6 py-3 border-b border-line bg-bg/90 backdrop-blur-sm">
       <label className="flex items-center gap-2 min-w-0">
         <span className="sr-only">Campaign</span>
         <select

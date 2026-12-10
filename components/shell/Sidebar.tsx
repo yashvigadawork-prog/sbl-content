@@ -31,7 +31,7 @@ export function Sidebar() {
   const path = usePathname();
   const q = useSearchParams();
   return (
-    <aside className="hidden lg:flex w-[264px] shrink-0 flex-col border-r border-line bg-surface-2 h-dvh sticky top-0">
+    <aside className="print:hidden hidden lg:flex w-[264px] shrink-0 flex-col border-r border-line bg-surface-2 h-dvh sticky top-0">
       <div className="px-5 pt-5 pb-6">
         <Link href="/" className="block">
           <span className="block text-[17px] font-bold tracking-[-0.01em] text-ink leading-tight">{APP_NAME}</span>

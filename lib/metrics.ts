@@ -1,6 +1,6 @@
 /**
  * Every number the Measure screens show, filtered by origin.
- * Channel-level funnel (Dashboard): sample = channel_history (90 days); live = our own clicks / leads / assets tables.
+ * Channel-level funnel (Dashboard, report deck): sample = channel_history; live = our own clicks / leads / assets tables.
  * They are never mixed into one row without the split, so each number can say "12 live · 48 sample".
  */
 import { sql } from "./db";
@@ -20,27 +20,42 @@ export interface ChannelFunnel extends Funnel { channel: AnalyticsChannel; live:
 const zero = (): Funnel => ({ posts: 0, impressions: 0, clicks: 0, leads: 0, sqls: 0, customers: 0, revenue: 0 });
 const num = (v: unknown) => Number(v ?? 0);
 
-export async function channelFunnel(origins: Origin[]): Promise<ChannelFunnel[]> {
+export type Range = { from: string; to: string; campaignId?: string | null };
+export const last90 = (): Range => ({ from: new Date(Date.now() - 90 * 864e5).toISOString(), to: new Date().toISOString() });
+
+/**
+ * All campaigns: sample = channel_history, live = our tables.
+ * One campaign: channel_history isn't per campaign, so both origins come from our tables (clicks, leads, assets).
+ */
+export async function channelFunnel(origins: Origin[], range: Range = last90()): Promise<ChannelFunnel[]> {
   const rows = new Map(CHANNELS.map((c) => [c, { live: zero(), sample: zero() }]));
-  if (origins.includes("sample")) {
+  const { from, to } = range;
+  const cid = range.campaignId ?? null;
+  if (origins.includes("sample") && !cid) {
     const h = await sql`select channel, sum(posts) posts, sum(impressions) impressions, sum(clicks) clicks, sum(leads) leads, sum(sqls) sqls,
-      sum(customers) customers, sum(revenue_usd) revenue from channel_history where origin = 'sample' and day >= current_date - 90 group by channel`;
+      sum(customers) customers, sum(revenue_usd) revenue from channel_history where origin = 'sample' and day between ${from}::date and ${to}::date group by channel`;
     for (const r of h) { const t = rows.get(r.channel as AnalyticsChannel); if (t) for (const k of KEYS) t.sample[k] = num(r[k]); }
   }
-  if (origins.includes("live")) {
+  const tableOrigins = origins.filter((o) => o === "live" || cid);
+  if (tableOrigins.length) {
+    const sid = await sampleCampaignId();
     const [posts, clicks, leads] = await Promise.all([
-      sql`select channel, count(*) n from assets where status in ('scheduled','sent','published') and campaign_id is distinct from ${await sampleCampaignId()}::uuid
-        and coalesce(sent_at, scheduled_for, created_at) >= now() - interval '90 days' group by channel`,
-      sql`select channel, count(*) n from clicks where origin = 'live' and created_at >= now() - interval '90 days' group by channel`,
-      sql`select channel, count(*) n, count(*) filter (where stage in ('sql','customer')) sqls, count(*) filter (where stage = 'customer') customers
-        from leads where origin = 'live' and created_at >= now() - interval '90 days' and channel is not null group by channel`,
+      sql`select channel, case when campaign_id = ${sid}::uuid then 'sample' else 'live' end origin, count(*) n from assets
+        where status in ('scheduled','sent','published') and (${cid}::uuid is null or campaign_id = ${cid}::uuid)
+        and coalesce(sent_at, scheduled_for, created_at) between ${from} and ${to} group by 1, 2`,
+      sql`select k.channel, k.origin, count(*) n from clicks k join links l on l.code = k.code
+        where k.origin = any(${tableOrigins}) and k.created_at between ${from} and ${to} and (${cid}::uuid is null or l.campaign_id = ${cid}::uuid) group by 1, 2`,
+      sql`select channel, origin, count(*) n, count(*) filter (where stage in ('sql','customer')) sqls, count(*) filter (where stage = 'customer') customers
+        from leads where origin = any(${tableOrigins}) and created_at between ${from} and ${to} and channel is not null
+        and (${cid}::uuid is null or campaign_id = ${cid}::uuid) group by 1, 2`,
     ]);
     const toAnalytics = (c: string) => (c.startsWith("email_") ? "email" : c === "x_thread" ? "x" : c) as AnalyticsChannel;
-    for (const r of posts) { const t = rows.get(toAnalytics(r.channel as string)); if (t) t.live.posts += num(r.n); }
-    for (const r of clicks) { const t = rows.get(r.channel as AnalyticsChannel); if (t) t.live.clicks = num(r.n); }
+    const slot = (ch: string, o: unknown) => (tableOrigins.includes(o as Origin) ? rows.get(ch as AnalyticsChannel)?.[o as Origin] : undefined);
+    for (const r of posts) { const t = slot(toAnalytics(r.channel as string), r.origin); if (t) t.posts += num(r.n); }
+    for (const r of clicks) { const t = slot(r.channel as string, r.origin); if (t) t.clicks += num(r.n); }
     for (const r of leads) {
-      const t = rows.get(r.channel as AnalyticsChannel);
-      if (t) Object.assign(t.live, { leads: num(r.n), sqls: num(r.sqls), customers: num(r.customers), revenue: num(r.customers) * REVENUE_PER_CUSTOMER });
+      const t = slot(r.channel as string, r.origin);
+      if (t) Object.assign(t, { leads: num(r.n), sqls: num(r.sqls), customers: num(r.customers), revenue: num(r.customers) * REVENUE_PER_CUSTOMER });
     }
   }
   return CHANNELS.map((channel) => {
@@ -56,13 +71,14 @@ export async function costRows() {
 }
 
 /** CRM-table views: leads by source and lead quality by ICP segment (persona). */
-export async function leadBreakdown(origins: Origin[], campaignId?: string) {
+export async function leadBreakdown(origins: Origin[], campaignId?: string | null, range?: Range) {
   const byCampaign = campaignId ?? null;
+  const from = range?.from ?? "1970-01-01", to = range?.to ?? "2999-01-01";
   const [bySource, byPersona] = await Promise.all([
     sql`select source_type, coalesce(channel, 'direct') channel, origin, count(*)::int n from leads
-      where origin = any(${origins}) and (${byCampaign}::uuid is null or campaign_id = ${byCampaign}::uuid) group by 1, 2, 3`,
+      where origin = any(${origins}) and created_at between ${from} and ${to} and (${byCampaign}::uuid is null or campaign_id = ${byCampaign}::uuid) group by 1, 2, 3`,
     sql`select persona, origin, count(*)::int n, round(avg(icp_score))::int icp, count(*) filter (where stage in ('sql','customer'))::int sqls from leads
-      where origin = any(${origins}) and persona is not null and (${byCampaign}::uuid is null or campaign_id = ${byCampaign}::uuid) group by 1, 2`,
+      where origin = any(${origins}) and persona is not null and created_at between ${from} and ${to} and (${byCampaign}::uuid is null or campaign_id = ${byCampaign}::uuid) group by 1, 2`,
   ]);
   return {
     bySource: bySource as unknown as { source_type: string; channel: string; origin: Origin; n: number }[],
