@@ -52,13 +52,13 @@ function TitleSlide({ d }: { d: ReportData }) {
   );
 }
 
-function Kpi({ label, value, note, formula }: { label: string; value: string; note?: string; formula: string }) {
+function Kpi({ label, value, note, formula, compact }: { label: string; value: string; note?: string; formula: string; compact?: boolean }) {
   return (
-    <div title={formula} style={{ borderTop: `0.25cqw solid ${c(INK.ink)}`, paddingTop: "1.4cqw" }}>
+    <div title={formula} style={{ borderTop: `0.25cqw solid ${c(INK.ink)}`, paddingTop: compact ? "1cqw" : "1.4cqw" }}>
       <p style={{ fontSize: "1.45cqw", color: c(INK.ink2) }}>{label}</p>
-      <p className="font-semibold tnum" style={{ fontSize: "5.2cqw", lineHeight: 1.05, letterSpacing: "-0.03em", marginTop: "0.6cqw" }}>{value}</p>
-      <p style={{ fontSize: "1.1cqw", color: c(INK.ink3), marginTop: "0.6cqw" }}>{note || " "}</p>
-      <p style={{ fontSize: "1.05cqw", color: c(INK.ink3), marginTop: "0.3cqw" }}>{formula}</p>
+      <p className="font-semibold tnum" style={{ fontSize: compact ? "3.4cqw" : "5.2cqw", lineHeight: 1.05, letterSpacing: "-0.03em", marginTop: "0.5cqw" }}>{value}</p>
+      <p style={{ fontSize: "1.1cqw", color: c(INK.ink3), marginTop: "0.5cqw" }}>{compact ? formula : note || "\u00a0"}</p>
+      {!compact && <p style={{ fontSize: "1.05cqw", color: c(INK.ink3), marginTop: "0.3cqw" }}>{formula}</p>}
     </div>
   );
 }
