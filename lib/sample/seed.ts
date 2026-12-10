@@ -170,7 +170,7 @@ export async function seedSample() {
   const leadW = totals("leads");
   const social: AnalyticsChannel[] = ["linkedin", "x"];
   const socialW = social.map((s) => leadW[CHANNELS.indexOf(s)]);
-  const leads = [];
+  const leads: { asset: string; code: string | null; channel: string; source: string; name: string; email: string; company: string; message: string; persona: string; icp: number; stage: string; at: string }[] = [];
   for (let i = 0; i < 60; i++) {
     const source = g.pick(["form", "email_reply", "comment", "dm"] as const, [40, 25, 25, 10]);
     const ch: AnalyticsChannel = source === "form" ? g.pick(CHANNELS, leadW) : source === "email_reply" ? "email" : g.pick(social, socialW);
@@ -188,9 +188,11 @@ export async function seedSample() {
       at: new Date(Date.parse(`${day}T00:00:00+05:30`) + (8 + g.r() * 13) * 3_600_000).toISOString(),
     });
   }
-  for (const l of leads) {
-    await sql`insert into leads (campaign_id, asset_id, code, channel, source_type, name, email, company, message, persona, icp_score, stage, origin, created_at)
-      values (${campaignId}, ${l.asset}, ${l.code}, ${l.channel}, ${l.source}, ${l.name}, ${l.email}, ${l.company}, ${l.message}, ${l.persona}, ${l.icp}, ${l.stage}, 'sample', ${l.at})`;
-  }
+  const col = <K extends keyof (typeof leads)[number]>(k: K) => leads.map((l) => l[k]);
+  await sql`insert into leads (campaign_id, asset_id, code, channel, source_type, name, email, company, message, persona, icp_score, stage, origin, created_at)
+    select ${campaignId}::uuid, a, c, ch, src, n, e, co, m, p, i, st, 'sample', at
+    from unnest(${col("asset")}::uuid[], ${col("code")}::text[], ${col("channel")}::text[], ${col("source")}::text[], ${col("name")}::text[], ${col("email")}::text[],
+      ${col("company")}::text[], ${col("message")}::text[], ${col("persona")}::text[], ${col("icp")}::int[], ${col("stage")}::text[], ${col("at")}::timestamptz[])
+      as t(a, c, ch, src, n, e, co, m, p, i, st, at)`;
   return { campaignId, history: hist.length, costs: COSTS.length, assets: assets.length, links: assets.length * 2, clicks: clicks.length, leads: leads.length };
 }
