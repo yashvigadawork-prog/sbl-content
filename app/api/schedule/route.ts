@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     if (action === "unschedule") {
       if (a.status !== "scheduled" || !a.buffer_post_id) return err("This asset isn't scheduled in Buffer", 409);
       await deletePost(a.buffer_post_id);
-      await sql`update assets set status = 'approved', buffer_post_id = null where id = ${assetId}`;
+      await sql`update assets set status = 'approved', buffer_post_id = null, meta = coalesce(meta, '{}'::jsonb) - 'buffer_metrics' where id = ${assetId}`;
       return NextResponse.json({ ok: true, status: "approved" });
     }
 

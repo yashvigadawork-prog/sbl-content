@@ -109,7 +109,7 @@ export default async function ResultsPage({ params }: { params: Promise<{ id: st
                   <div className="mt-3 border-t border-line pt-3 text-[13.5px] text-ink-2">
                     {bm?.metrics?.length ? (
                       <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                        <Badge variant="live" />{bm.metrics.map((m) => <span key={m.name} title={m.description ?? undefined}>{m.name}: <span className="font-medium text-ink tnum">{fmtInt(m.value)}</span></span>)}
+                        <Badge variant="live" /><span>Buffer · {bm.status}</span>{bm.metrics.map((m) => <span key={m.name} title={m.description ?? undefined}>{m.name}: <span className="font-medium text-ink tnum">{fmtInt(m.value)}</span></span>)}
                         {bm.metricsUpdatedAt && <span className="text-ink-3">Buffer, {fmtDateTime(bm.metricsUpdatedAt)}</span>}
                       </p>
                     ) : bm ? (
